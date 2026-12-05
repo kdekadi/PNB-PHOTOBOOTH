@@ -8,6 +8,27 @@ use Illuminate\Support\Facades\DB;
 
 class BackgroundController extends Controller
 {
+
+    // Helper kecil di dalam BackgroundController untuk menormalkan nama & cek duplikat
+    private function normalizeName(string $name): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', trim($name));
+        return $collapsed ?? trim($name);
+    }
+
+    private function isDuplicateName(string $name, ?int $ignoreId = null): bool
+    {
+        $lowerName = mb_strtolower($this->normalizeName($name), 'UTF-8');
+
+        $query = DB::table('backgrounds')
+            ->whereRaw('LOWER(name) = ?', [$lowerName]);
+
+        if ($ignoreId !== null) {
+            $query->where('id_backgrounds', '!=', $ignoreId);
+        }
+
+        return $query->exists();
+    }
     // GET /api/backgrounds?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)
     {
@@ -114,6 +135,17 @@ class BackgroundController extends Controller
             'is_active'     => 'boolean',
         ]);
 
+        $cleanName = $this->normalizeName($data['name']);
+
+        if ($this->isDuplicateName($cleanName)) {
+            return response()->json([
+                'message' => 'Nama background sudah digunakan.',
+                'errors'  => [
+                    'name' => ['Nama background tidak boleh sama dengan yang sudah ada.'],
+                ],
+            ], 422);
+        }
+
         $now = now();
         $id = DB::table('backgrounds')->insertGetId([
             'id_users'      => $request->user()->id_users,
@@ -155,6 +187,21 @@ class BackgroundController extends Controller
             'storage_path'  => 'sometimes|string|max:255',
             'is_active'     => 'sometimes|boolean',
         ]);
+
+        if (array_key_exists('name', $data)) {
+            $cleanName = $this->normalizeName($data['name']);
+
+            if ($this->isDuplicateName($cleanName, (int) $id)) {
+                return response()->json([
+                    'message' => 'Nama background sudah digunakan.',
+                    'errors'  => [
+                        'name' => ['Nama background tidak boleh sama dengan yang sudah ada.'],
+                    ],
+                ], 422);
+            }
+
+            $data['name'] = $cleanName;
+        }
 
         $data['updated_at'] = now();
 

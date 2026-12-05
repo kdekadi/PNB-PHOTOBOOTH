@@ -8,127 +8,243 @@ use Illuminate\Support\Facades\DB;
 
 class FrameController extends Controller
 {
-    // Publik: hanya frame aktif
+    private const ALLOWED_LAYOUTS = ['single', 'strip_2', 'strip_3', 'grid_2x2', 'polaroid'];
+    private function normalizeName(string $name): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', trim($name));
+        return $collapsed ?? trim($name);
+    }
+
+    private function isDuplicateName(string $name, ?int $ignoreId = null): bool
+    {
+        $lowerName = mb_strtolower($this->normalizeName($name), 'UTF-8');
+
+        $query = DB::table('frames')
+            ->whereRaw('LOWER(name) = ?', [$lowerName]);
+
+        if ($ignoreId !== null) {
+            $query->where('id_frames', '!=', $ignoreId);
+        }
+
+        return $query->exists();
+    }
+
+    // GET /api/frames?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)
     {
-        $query = DB::table('frames as f')
-            ->leftJoin('categories as c', 'f.id_categories', '=', 'c.id_categories')
-            ->where('f.is_active', true)
+        $query = DB::table('frames')
+            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+            ->where('frames.is_active', true)
             ->select(
-                'f.id_frames',
-                'f.name',
-                'f.storage_path',
-                'f.layout',
-                'f.id_categories',
-                'c.name as category_name'
+                'frames.id_frames',
+                'frames.name',
+                'frames.storage_path',
+                'frames.layout',
+                'frames.id_categories',
+                'categories.name as category_name'
             );
 
-        if ($request->filled('category_id')) {
-            $query->where('f.id_categories', $request->integer('category_id'));
+        if ($request->filled('search')) {
+            $query->where('frames.name', 'ILIKE', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('category')) {
+            $query->where('frames.id_categories', $request->category);
         }
 
         return response()->json([
-            'data' => $query->orderByDesc('f.id_frames')->get(),
+            'data' => $query->orderBy('frames.id_frames')->get(),
         ]);
     }
 
-    // Publik: detail hanya jika aktif
-    public function showPublic(int $id)
+    // GET /api/frames/{id} (Publik: hanya jika is_active = true)
+    public function showPublic(string $id)
     {
+        abort_unless(ctype_digit($id), 404);
+
         $frame = DB::table('frames')
-            ->where('id_frames', $id)
-            ->where('is_active', true)
-            ->select('id_frames', 'name', 'storage_path', 'layout', 'id_categories')
+            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+            ->where('frames.id_frames', $id)
+            ->where('frames.is_active', true)
+            ->select(
+                'frames.id_frames',
+                'frames.name',
+                'frames.storage_path',
+                'frames.layout',
+                'frames.id_categories',
+                'categories.name as category_name'
+            )
             ->first();
 
         if (! $frame) {
-            return response()->json(['message' => 'Frame tidak ditemukan.'], 404);
+            return response()->json(['message' => 'Frame tidak ditemukan'], 404);
         }
 
         return response()->json(['data' => $frame]);
     }
 
-    // Admin: semua frame
-    public function indexAdmin()
+    // GET /api/admin/frames?search=&category= (Admin: semua data aktif & nonaktif)
+    public function indexAdmin(Request $request)
     {
-        $rows = DB::table('frames')
-            ->orderByDesc('id_frames')
-            ->get();
+        $query = DB::table('frames')
+            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+            ->select(
+                'frames.*',
+                'categories.name as category_name'
+            );
 
-        return response()->json(['data' => $rows]);
+        if ($request->filled('search')) {
+            $query->where('frames.name', 'ILIKE', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('category')) {
+            $query->where('frames.id_categories', $request->category);
+        }
+
+        return response()->json([
+            'data' => $query->orderBy('frames.id_frames')->get(),
+        ]);
     }
 
-    // Admin: tambah frame (id_users selalu dari token)
+    // GET /api/admin/frames/{id} (Admin: bisa melihat data aktif maupun nonaktif)
+    public function showAdmin(string $id)
+    {
+        abort_unless(ctype_digit($id), 404);
+
+        $frame = DB::table('frames')
+            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+            ->where('frames.id_frames', $id)
+            ->select(
+                'frames.*',
+                'categories.name as category_name'
+            )
+            ->first();
+
+        if (! $frame) {
+            return response()->json(['message' => 'Frame tidak ditemukan'], 404);
+        }
+
+        return response()->json(['data' => $frame]);
+    }
+
+    // POST /api/admin/frames
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'storage_path' => ['required', 'string', 'max:500'],
-            'layout' => ['nullable', 'string', 'max:100'],
-            'id_categories' => ['nullable', 'integer', 'exists:categories,id_categories'],
-            'is_active' => ['sometimes', 'boolean'],
+        $data = $request->validate([
+            'id_categories' => 'nullable|exists:categories,id_categories',
+            'name'          => 'required|string|max:120',
+            'storage_path'  => 'required|string|max:255',
+            'layout'        => ['nullable', 'string', Rule::in(self::ALLOWED_LAYOUTS)], 
+            'is_active'     => 'boolean',
         ]);
+
+        $cleanName = $this->normalizeName($data['name']);
+
+        if ($this->isDuplicateName($cleanName)) {
+            return response()->json([
+                'message' => 'Nama frame sudah digunakan.',
+                'errors'  => [
+                    'name' => ['Nama frame tidak boleh sama dengan yang sudah ada.'],
+                ],
+            ], 422);
+        }
 
         $now = now();
         $id = DB::table('frames')->insertGetId([
-            'id_users' => $request->user()->id_users,
-            'id_categories' => $validated['id_categories'] ?? null,
-            'name' => $validated['name'],
-            'storage_path' => $validated['storage_path'],
-            'layout' => $validated['layout'] ?? 'single',
-            'is_active' => $validated['is_active'] ?? true,
-            'created_at' => $now,
-            'updated_at' => $now,
+            'id_users'      => $request->user()->id_users,
+            'id_categories' => $data['id_categories'] ?? null,
+            'name'          => $cleanName,
+            'storage_path'  => $data['storage_path'],
+            'layout'        => $data['layout'] ?? 'single',
+            'is_active'     => $data['is_active'] ?? true,
+            'created_at'    => $now,
+            'updated_at'    => $now,
         ], 'id_frames');
 
+        $frame = DB::table('frames')->where('id_frames', $id)->first();
+
         return response()->json([
-            'data' => DB::table('frames')->where('id_frames', $id)->first(),
+            'message' => 'Frame dibuat',
+            'data'    => $frame,
         ], 201);
     }
 
-    // Admin: ubah hanya jika milik sendiri
-    public function update(Request $request, int $id)
+    // PUT/PATCH /api/admin/frames/{id}
+    public function update(Request $request, string $id)
     {
+        abort_unless(ctype_digit($id), 404);
+
         $frame = DB::table('frames')->where('id_frames', $id)->first();
         if (! $frame) {
-            return response()->json(['message' => 'Frame tidak ditemukan.'], 404);
+            return response()->json(['message' => 'Frame tidak ditemukan'], 404);
         }
 
         if ((int) $frame->id_users !== (int) $request->user()->id_users) {
-            return response()->json(['message' => 'Anda tidak berhak mengubah frame milik admin lain.'], 403);
+            return response()->json([
+                'message' => 'Tidak diizinkan mengubah frame milik admin lain',
+            ], 403);
         }
 
-        $validated = $request->validate([
-            'name' => ['sometimes', 'string', 'max:120'],
-            'storage_path' => ['sometimes', 'string', 'max:500'],
-            'layout' => ['nullable', 'string', 'max:100'],
-            'id_categories' => ['nullable', 'integer', 'exists:categories,id_categories'],
-            'is_active' => ['sometimes', 'boolean'],
+        $data = $request->validate([
+            'id_categories' => 'sometimes|nullable|exists:categories,id_categories',
+            'name'          => 'sometimes|string|max:120',
+            'storage_path'  => 'sometimes|string|max:255',
+            'layout'        => ['sometimes', 'nullable', 'string', Rule::in(self::ALLOWED_LAYOUTS)],
+            'is_active'     => 'sometimes|boolean',
         ]);
 
-        $validated['updated_at'] = now();
+        if (array_key_exists('name', $data)) {
+            $cleanName = $this->normalizeName($data['name']);
 
-        DB::table('frames')->where('id_frames', $id)->update($validated);
+            if ($this->isDuplicateName($cleanName, (int) $id)) {
+                return response()->json([
+                    'message' => 'Nama frame sudah digunakan.',
+                    'errors'  => [
+                        'name' => ['Nama frame tidak boleh sama dengan yang sudah ada.'],
+                    ],
+                ], 422);
+            }
+
+            $data['name'] = $cleanName;
+        }
+
+        $data['updated_at'] = now();
+
+        DB::table('frames')->where('id_frames', $id)->update($data);
+
+        $updated = DB::table('frames')->where('id_frames', $id)->first();
 
         return response()->json([
-            'data' => DB::table('frames')->where('id_frames', $id)->first(),
+            'message' => 'Frame diubah',
+            'data'    => $updated,
         ]);
     }
 
-    // Admin: hapus hanya jika milik sendiri
-    public function destroy(Request $request, int $id)
+    // DELETE /api/admin/frames/{id}
+    public function destroy(Request $request, string $id)
     {
+        abort_unless(ctype_digit($id), 404);
+
         $frame = DB::table('frames')->where('id_frames', $id)->first();
         if (! $frame) {
-            return response()->json(['message' => 'Frame tidak ditemukan.'], 404);
+            return response()->json(['message' => 'Frame tidak ditemukan'], 404);
         }
 
         if ((int) $frame->id_users !== (int) $request->user()->id_users) {
-            return response()->json(['message' => 'Anda tidak berhak menghapus frame milik admin lain.'], 403);
+            return response()->json([
+                'message' => 'Tidak diizinkan menghapus frame milik admin lain',
+            ], 403);
+        }
+
+        $used = DB::table('photo_results')->where('id_frames', $id)->count();
+        if ($used > 0) {
+            return response()->json([
+                'message' => "Frame masih dipakai di $used hasil foto, tidak bisa dihapus",
+            ], 409);
         }
 
         DB::table('frames')->where('id_frames', $id)->delete();
 
-        return response()->json(['message' => 'Frame berhasil dihapus.']);
+        return response()->json(['message' => 'Frame dihapus']);
     }
 }
