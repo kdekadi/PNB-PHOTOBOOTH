@@ -247,7 +247,7 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-5">
                     <h2 id="crud-form-title" class="font-semibold text-base text-slate-900 mb-4">Tambah Data</h2>
 
-                    <form id="crud-form" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                    <form id="crud-form" class="grid grid-cols-1 md:grid-cols-6 gap-4 items-start">
                         <input type="hidden" id="edit-id">
 
                         <div class="md:col-span-2">
@@ -255,6 +255,15 @@
                             <input type="text" id="field-name" name="name" required
                                 placeholder="Contoh: Strip 3 Foto PNB"
                                 class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <div id="wrap-type" class="hidden">
+                            <label for="field-type" class="block text-xs font-medium text-slate-600 mb-1">Tipe Kategori</label>
+                            <select id="field-type" name="type"
+                                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="frame">Frame</option>
+                                <option value="background">Background</option>
+                            </select>
                         </div>
 
                         <div id="wrap-category">
@@ -265,13 +274,33 @@
                             </select>
                         </div>
 
-                        <div id="wrap-image">
-                            <label for="field-image" class="block text-xs font-medium text-slate-600 mb-1">Gambar (PNG/JPG)</label>
-                            <input type="file" id="field-image" name="image" accept="image/png,image/jpeg,image/webp"
-                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-slate-50">
+                        <div id="wrap-layout" class="hidden">
+                            <label for="field-layout" class="block text-xs font-medium text-slate-600 mb-1">Layout Frame</label>
+                            <select id="field-layout" name="layout"
+                                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="single">Single</option>
+                                <option value="strip_2">Strip 2</option>
+                                <option value="strip_3">Strip 3</option>
+                                <option value="grid_2x2">Grid 2x2</option>
+                                <option value="polaroid">Polaroid</option>
+                            </select>
                         </div>
 
-                        <div class="flex flex-col gap-2">
+                        <div id="wrap-image" class="md:col-span-2">
+                            <label for="field-image" class="block text-xs font-medium text-slate-600 mb-1">Gambar (PNG/JPG/WEBP)</label>
+                            <input type="file" id="field-image" name="image" accept="image/png,image/jpeg,image/webp"
+                                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-slate-50">
+                            <p id="field-image-hint" class="text-[11px] text-slate-400 mt-1">Wajib unggah file gambar (maks. 10 MB).</p>
+                            <div id="image-preview-wrap" class="hidden mt-2 flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 bg-slate-50">
+                                <img id="image-preview-img" src="" alt="Pratinjau" class="w-12 h-12 rounded object-cover border border-slate-200 bg-white shrink-0">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-medium text-slate-700">Pratinjau file</div>
+                                    <div id="image-preview-path" class="text-[11px] font-mono text-slate-500 truncate"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-2 md:pt-5">
                             <label id="wrap-active" class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                                 <input type="checkbox" id="field-active" name="is_active" checked class="rounded border-slate-300 text-blue-600">
                                 <span>Aktif</span>
@@ -279,7 +308,7 @@
 
                             <div class="flex gap-2">
                                 <button type="submit" id="btn-crud-submit"
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium cursor-pointer">
+                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-lg text-sm font-medium cursor-pointer">
                                     Simpan
                                 </button>
                                 <button type="button" id="btn-crud-cancel"
@@ -304,7 +333,9 @@
                                     <th class="py-3 px-5">ID</th>
                                     <th id="crud-th-img" class="py-3 px-5">Pratinjau</th>
                                     <th class="py-3 px-5">Nama</th>
+                                    <th id="crud-th-type" class="py-3 px-5 hidden">Tipe</th>
                                     <th id="crud-th-cat" class="py-3 px-5">Kategori</th>
+                                    <th id="crud-th-layout" class="py-3 px-5 hidden">Layout</th>
                                     <th id="crud-th-status" class="py-3 px-5">Status</th>
                                     <th class="py-3 px-5 text-right">Aksi</th>
                                 </tr>
@@ -390,15 +421,47 @@
         let backgroundsList = [];
         let galleryList = [];
         let searchQuery = '';
+        let currentPreviewObjectUrl = null;
+        let editingItemImageUrl = null;
+        let editingItemStoragePath = null;
+
+        const LAYOUT_LABELS = {
+            single: 'Single',
+            strip_2: 'Strip 2',
+            strip_3: 'Strip 3',
+            grid_2x2: 'Grid 2x2',
+            polaroid: 'Polaroid',
+        };
+
+        const TYPE_LABELS = {
+            frame: 'Frame',
+            background: 'Background',
+        };
 
         const notifBox = document.getElementById('notif-box');
         const crudForm = document.getElementById('crud-form');
         const editIdEl = document.getElementById('edit-id');
         const nameEl = document.getElementById('field-name');
+        const typeEl = document.getElementById('field-type');
         const catEl = document.getElementById('field-category');
+        const layoutEl = document.getElementById('field-layout');
         const imgEl = document.getElementById('field-image');
+        const imgHintEl = document.getElementById('field-image-hint');
+        const previewWrapEl = document.getElementById('image-preview-wrap');
+        const previewImgEl = document.getElementById('image-preview-img');
+        const previewPathEl = document.getElementById('image-preview-path');
         const activeEl = document.getElementById('field-active');
+        const btnSubmitEl = document.getElementById('btn-crud-submit');
         const btnCancelEl = document.getElementById('btn-crud-cancel');
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
 
         function clearAuth() {
             localStorage.removeItem(TOKEN_KEY);
@@ -505,9 +568,17 @@
             }
         }
 
-        function renderCategoryOptions() {
+        function renderCategoryOptions(selectedId = '') {
+            const targetType = currentNav === 'frames'
+                ? 'frame'
+                : (currentNav === 'backgrounds' ? 'background' : null);
+
+            const filteredCategories = targetType
+                ? categoriesList.filter((c) => c.type === targetType)
+                : categoriesList;
+
             catEl.innerHTML = '<option value="">-- Pilih Kategori --</option>';
-            categoriesList.forEach((c) => {
+            filteredCategories.forEach((c) => {
                 const id = getId(c, 'categories');
                 const label = c.name ?? c.category_name ?? `Kategori #${id}`;
                 const opt = document.createElement('option');
@@ -515,6 +586,8 @@
                 opt.textContent = label;
                 catEl.appendChild(opt);
             });
+
+            catEl.value = selectedId !== null && selectedId !== undefined ? String(selectedId) : '';
         }
 
         function renderSummaryFrames() {
@@ -532,16 +605,18 @@
                 const id = getId(f, 'frames');
                 const active = Boolean(f.is_active);
                 const imgUrl = resolveAssetImage(f);
+                const safeName = escapeHtml(f.name ?? '-');
+                const safeCategory = escapeHtml(f.category_name || getCategoryName(f.id_categories));
                 return `
                     <tr>
                         <td class="py-3 px-5 font-mono text-xs text-slate-500">#${id}</td>
                         <td class="py-3 px-5">
                             <div class="flex items-center gap-3">
-                                ${imgUrl ? `<img src="${imgUrl}" alt="${f.name}" class="w-9 h-9 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">` : `<div class="w-9 h-9 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 shrink-0">IMG</div>`}
-                                <span class="font-medium text-slate-900">${f.name ?? '-'}</span>
+                                ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-9 h-9 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">` : `<div class="w-9 h-9 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 shrink-0">IMG</div>`}
+                                <span class="font-medium text-slate-900">${safeName}</span>
                             </div>
                         </td>
-                        <td class="py-3 px-5 text-slate-600">${getCategoryName(f.id_categories)}</td>
+                        <td class="py-3 px-5 text-slate-600">${safeCategory}</td>
                         <td class="py-3 px-5">
                             <span class="inline-flex items-center gap-1.5 text-xs font-medium ${active ? 'text-emerald-700' : 'text-slate-400'}">
                                 <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
@@ -553,12 +628,51 @@
             }).join('');
         }
 
+        function revokePreviewObjectUrl() {
+            if (currentPreviewObjectUrl) {
+                URL.revokeObjectURL(currentPreviewObjectUrl);
+                currentPreviewObjectUrl = null;
+            }
+        }
+
+        function showImagePreview(url, pathText = '') {
+            if (!url) {
+                hideImagePreview();
+                return;
+            }
+            previewImgEl.src = url;
+            previewPathEl.textContent = pathText || '';
+            previewWrapEl.classList.remove('hidden');
+        }
+
+        function hideImagePreview() {
+            revokePreviewObjectUrl();
+            previewImgEl.src = '';
+            previewPathEl.textContent = '';
+            previewWrapEl.classList.add('hidden');
+        }
+
         function resetCrudForm() {
             editIdEl.value = '';
             nameEl.value = '';
+            typeEl.value = 'frame';
+            catEl.value = '';
+            layoutEl.value = 'single';
             imgEl.value = '';
             activeEl.checked = true;
+            editingItemImageUrl = null;
+            editingItemStoragePath = null;
+            hideImagePreview();
+            imgHintEl.textContent = 'Wajib unggah file gambar (PNG/JPG/WEBP, maks. 10 MB).';
+            btnSubmitEl.textContent = 'Simpan';
             btnCancelEl.classList.add('hidden');
+
+            const placeholders = {
+                categories: 'Contoh: Wisuda, Event Kampus',
+                frames: 'Contoh: Strip 3 Foto PNB',
+                backgrounds: 'Contoh: Kampus PNB Jimbaran',
+            };
+            nameEl.placeholder = placeholders[currentNav] || 'Masukkan nama...';
 
             const titles = {
                 categories: 'Tambah Kategori',
@@ -570,11 +684,18 @@
 
         function configureCrudView() {
             const isCategory = currentNav === 'categories';
+            const isFrame = currentNav === 'frames';
+
+            document.getElementById('wrap-type').classList.toggle('hidden', !isCategory);
             document.getElementById('wrap-category').classList.toggle('hidden', isCategory);
+            document.getElementById('wrap-layout').classList.toggle('hidden', !isFrame);
             document.getElementById('wrap-image').classList.toggle('hidden', isCategory);
             document.getElementById('wrap-active').classList.toggle('hidden', isCategory);
+
             document.getElementById('crud-th-img').classList.toggle('hidden', isCategory);
+            document.getElementById('crud-th-type').classList.toggle('hidden', !isCategory);
             document.getElementById('crud-th-cat').classList.toggle('hidden', isCategory);
+            document.getElementById('crud-th-layout').classList.toggle('hidden', !isFrame);
             document.getElementById('crud-th-status').classList.toggle('hidden', isCategory);
 
             const tableTitles = {
@@ -583,6 +704,7 @@
                 backgrounds: 'Daftar Background',
             };
             document.getElementById('crud-table-title').textContent = tableTitles[currentNav] || 'Daftar Data';
+            renderCategoryOptions();
             resetCrudForm();
             renderCrudTable();
         }
@@ -597,6 +719,9 @@
         function renderCrudTable() {
             const tbody = document.getElementById('crud-table-body');
             const isCategory = currentNav === 'categories';
+            const isFrame = currentNav === 'frames';
+            const colCount = isCategory ? 4 : (isFrame ? 7 : 6);
+
             const rows = getCurrentCollection().filter((item) => {
                 const label = (item.name ?? item.category_name ?? '').toLowerCase();
                 return label.includes(searchQuery.toLowerCase());
@@ -605,7 +730,7 @@
             document.getElementById('crud-count-badge').textContent = `${rows.length} item`;
 
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="${isCategory ? 3 : 6}" class="py-6 text-center text-slate-400">Tidak ada data</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${colCount}" class="py-6 text-center text-slate-400">Tidak ada data</td></tr>`;
                 return;
             }
 
@@ -613,22 +738,36 @@
             rows.forEach((item) => {
                 const id = getId(item, currentNav);
                 const label = item.name ?? item.category_name ?? '-';
+                const safeLabel = escapeHtml(label);
                 const active = Boolean(item.is_active);
                 const imgUrl = !isCategory ? resolveAssetImage(item) : null;
+                const storagePath = !isCategory ? (item.storage_path ?? '') : '';
+                const categoryText = !isCategory ? (item.category_name || getCategoryName(item.id_categories)) : '';
                 const tr = document.createElement('tr');
+
+                const typeBadge = item.type === 'background'
+                    ? '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">Background</span>'
+                    : '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">Frame</span>';
+
+                const layoutLabel = LAYOUT_LABELS[item.layout] || item.layout || 'Single';
 
                 tr.innerHTML = `
                     <td class="py-3 px-5 font-mono text-xs text-slate-500">#${id}</td>
                     ${isCategory ? '' : `
                         <td class="py-3 px-5">
                             ${imgUrl
-                                ? `<img src="${imgUrl}" alt="${label}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 bg-slate-50">`
+                                ? `<img src="${escapeHtml(imgUrl)}" alt="${safeLabel}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 bg-slate-50">`
                                 : `<div class="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">No Img</div>`
                             }
                         </td>
                     `}
-                    <td class="py-3 px-5 font-medium text-slate-900">${label}</td>
-                    ${isCategory ? '' : `<td class="py-3 px-5 text-slate-600">${getCategoryName(item.id_categories)}</td>`}
+                    <td class="py-3 px-5">
+                        <div class="font-medium text-slate-900">${safeLabel}</div>
+                        ${storagePath ? `<div class="text-[11px] font-mono text-slate-400 truncate max-w-xs" title="${escapeHtml(storagePath)}">${escapeHtml(storagePath)}</div>` : ''}
+                    </td>
+                    ${isCategory ? `<td class="py-3 px-5">${typeBadge}</td>` : ''}
+                    ${isCategory ? '' : `<td class="py-3 px-5 text-slate-600">${escapeHtml(categoryText)}</td>`}
+                    ${isFrame ? `<td class="py-3 px-5"><span class="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(layoutLabel)}</span></td>` : ''}
                     ${isCategory ? '' : `
                         <td class="py-3 px-5">
                             <span class="text-xs font-medium ${active ? 'text-emerald-700' : 'text-slate-400'}">
@@ -636,7 +775,7 @@
                             </span>
                         </td>
                     `}
-                    <td class="py-3 px-5 text-right space-x-2">
+                    <td class="py-3 px-5 text-right space-x-2 whitespace-nowrap">
                         <button type="button" data-edit="${id}"
                             class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-xs cursor-pointer">
                             Edit
@@ -651,16 +790,34 @@
                 tr.querySelector('[data-edit]').addEventListener('click', () => {
                     editIdEl.value = id;
                     nameEl.value = label;
-                    if (!isCategory) {
-                        catEl.value = item.id_categories ?? '';
+                    imgEl.value = '';
+
+                    if (isCategory) {
+                        typeEl.value = item.type || 'frame';
+                    } else {
+                        renderCategoryOptions(item.id_categories ?? '');
+                        if (isFrame) {
+                            layoutEl.value = item.layout || 'single';
+                        }
                         activeEl.checked = active;
+                        editingItemImageUrl = imgUrl;
+                        editingItemStoragePath = storagePath;
+                        if (imgUrl) {
+                            showImagePreview(imgUrl, storagePath);
+                        } else {
+                            hideImagePreview();
+                        }
+                        imgHintEl.textContent = 'Kosongkan jika tidak ingin mengganti gambar saat ini.';
                     }
+
+                    btnSubmitEl.textContent = 'Perbarui';
                     btnCancelEl.classList.remove('hidden');
                     document.getElementById('crud-form-title').textContent = `Edit Data #${id}`;
+                    crudForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 });
 
                 tr.querySelector('[data-del]').addEventListener('click', async () => {
-                    if (!confirm(`Hapus data #${id}?`)) return;
+                    if (!confirm(`Hapus data "${label}" (#${id})?`)) return;
                     const res = await apiFetch(`${ENDPOINTS[currentNav]}/${id}`, { method: 'DELETE' });
                     if (!res) return;
                     const data = await res.json().catch(() => ({}));
@@ -668,7 +825,10 @@
                         showNotif(data.message || 'Gagal menghapus data', true);
                         return;
                     }
-                    showNotif('Data berhasil dihapus');
+                    if (editIdEl.value === String(id)) {
+                        resetCrudForm();
+                    }
+                    showNotif(data.message || 'Data berhasil dihapus');
                     await loadAllStatsAndData();
                 });
 
@@ -698,15 +858,39 @@
             }).join('');
         }
 
+        imgEl.addEventListener('change', () => {
+            const file = imgEl.files[0];
+            if (file) {
+                revokePreviewObjectUrl();
+                currentPreviewObjectUrl = URL.createObjectURL(file);
+                showImagePreview(currentPreviewObjectUrl, `File baru: ${file.name}`);
+            } else if (editingItemImageUrl) {
+                showImagePreview(editingItemImageUrl, editingItemStoragePath || '');
+            } else {
+                hideImagePreview();
+            }
+        });
+
         crudForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = editIdEl.value;
             const isCategory = currentNav === 'categories';
+            const isFrame = currentNav === 'frames';
+            const cleanName = nameEl.value.trim();
+
+            if (!cleanName) {
+                showNotif('Nama wajib diisi.', true);
+                return;
+            }
+
             let url = ENDPOINTS[currentNav];
             let options = {};
 
             if (isCategory) {
-                const payload = { name: nameEl.value.trim() };
+                const payload = {
+                    name: cleanName,
+                    type: typeEl.value,
+                };
                 if (id) url = `${url}/${id}`;
                 options = {
                     method: id ? 'PUT' : 'POST',
@@ -714,11 +898,21 @@
                     body: JSON.stringify(payload),
                 };
             } else {
+                if (!id && !imgEl.files[0]) {
+                    showNotif('File gambar wajib diunggah untuk data baru.', true);
+                    return;
+                }
+
                 const fd = new FormData();
-                fd.append('name', nameEl.value.trim());
-                if (catEl.value) fd.append('id_categories', catEl.value);
+                fd.append('name', cleanName);
+                fd.append('id_categories', catEl.value || '');
+                if (isFrame) {
+                    fd.append('layout', layoutEl.value || 'single');
+                }
                 fd.append('is_active', activeEl.checked ? '1' : '0');
-                if (imgEl.files[0]) fd.append('image', imgEl.files[0]);
+                if (imgEl.files[0]) {
+                    fd.append('image', imgEl.files[0]);
+                }
 
                 if (id) {
                     url = `${url}/${id}`;
@@ -730,18 +924,26 @@
                 };
             }
 
-            const res = await apiFetch(url, options);
-            if (!res) return;
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
-                showNotif(firstErr || data.message || 'Gagal menyimpan data', true);
-                return;
-            }
+            btnSubmitEl.disabled = true;
+            btnSubmitEl.textContent = 'Menyimpan...';
 
-            showNotif(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
-            resetCrudForm();
-            await loadAllStatsAndData();
+            try {
+                const res = await apiFetch(url, options);
+                if (!res) return;
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                    showNotif(firstErr || data.message || 'Gagal menyimpan data', true);
+                    return;
+                }
+
+                showNotif(data.message || (id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan'));
+                resetCrudForm();
+                await loadAllStatsAndData();
+            } finally {
+                btnSubmitEl.disabled = false;
+                btnSubmitEl.textContent = editIdEl.value ? 'Perbarui' : 'Simpan';
+            }
         });
 
         btnCancelEl.addEventListener('click', resetCrudForm);

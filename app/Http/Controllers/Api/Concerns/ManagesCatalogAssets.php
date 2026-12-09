@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers\Api\Concerns;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+trait ManagesCatalogAssets
+{
+    private function normalizeName(string $name): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', trim($name));
+
+        return $collapsed ?? trim($name);
+    }
+
+    private function isDuplicateName(string $table, string $pkColumn, string $name, ?int $ignoreId = null): bool
+    {
+        $lowerName = mb_strtolower($this->normalizeName($name), 'UTF-8');
+
+        $query = DB::table($table)
+            ->whereRaw('LOWER(name) = ?', [$lowerName]);
+
+        if ($ignoreId !== null) {
+            $query->where($pkColumn, '!=', $ignoreId);
+        }
+
+        return $query->exists();
+    }
+
+    private function applyCatalogFilters($query, Request $request, string $table): void
+    {
+        if ($request->filled('search')) {
+            $term = '%' . mb_strtolower((string) $request->input('search'), 'UTF-8') . '%';
+            $query->whereRaw("LOWER({$table}.name) LIKE ?", [$term]);
+        }
+
+        if ($request->filled('category')) {
+            $query->where("{$table}.id_categories", $request->input('category'));
+        }
+    }
+
+    private function resolveImageUrl(?string $storagePath): ?string
+    {
+        if (! $storagePath) {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $storagePath)) {
+            return $storagePath;
+        }
+
+        $relative = $this->normalizePublicRelativePath($storagePath);
+
+        return $relative !== '' ? url('storage/' . $relative) : null;
+    }
+
+    private function withImageUrl(?object $item): ?object
+    {
+        if (! $item) {
+            return null;
+        }
+
+        $item->image_url = $this->resolveImageUrl($item->storage_path ?? null);
+
+        return $item;
+    }
+
+    private function withImageUrlCollection($items)
+    {
+        return $items->map(fn ($item) => $this->withImageUrl($item));
+    }
+
+    private function normalizePublicRelativePath(?string $storagePath): string
+    {
+        if (! $storagePath) {
+            return '';
+        }
+
+        return ltrim((string) preg_replace('/^\/?(storage\/)?/', '', $storagePath), '/');
+    }
+
+    private function deletePublicFileIfLocal(?string $storagePath): void
+    {
+        if (! $storagePath || preg_match('/^https?:\/\//i', $storagePath)) {
+            return;
+        }
+
+        $relativePath = $this->normalizePublicRelativePath($storagePath);
+
+        if ($relativePath !== '' && Storage::disk('public')->exists($relativePath)) {
+            Storage::disk('public')->delete($relativePath);
+        }
+    }
+}

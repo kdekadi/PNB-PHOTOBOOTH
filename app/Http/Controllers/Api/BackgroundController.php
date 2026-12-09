@@ -2,33 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ManagesCatalogAssets;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class BackgroundController extends Controller
 {
+    use ManagesCatalogAssets;
 
-    // Helper kecil di dalam BackgroundController untuk menormalkan nama & cek duplikat
-    private function normalizeName(string $name): string
-    {
-        $collapsed = preg_replace('/\s+/u', ' ', trim($name));
-        return $collapsed ?? trim($name);
-    }
-
-    private function isDuplicateName(string $name, ?int $ignoreId = null): bool
-    {
-        $lowerName = mb_strtolower($this->normalizeName($name), 'UTF-8');
-
-        $query = DB::table('backgrounds')
-            ->whereRaw('LOWER(name) = ?', [$lowerName]);
-
-        if ($ignoreId !== null) {
-            $query->where('id_backgrounds', '!=', $ignoreId);
-        }
-
-        return $query->exists();
-    }
     // GET /api/backgrounds?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)
     {
@@ -43,16 +26,10 @@ class BackgroundController extends Controller
                 'categories.name as category_name'
             );
 
-        if ($request->filled('search')) {
-            $query->where('backgrounds.name', 'ILIKE', '%' . $request->search . '%');
-        }
-
-        if ($request->filled('category')) {
-            $query->where('backgrounds.id_categories', $request->category);
-        }
+        $this->applyCatalogFilters($query, $request, 'backgrounds');
 
         return response()->json([
-            'data' => $query->orderBy('backgrounds.id_backgrounds')->get(),
+            'data' => $this->withImageUrlCollection($query->orderBy('backgrounds.id_backgrounds')->get()),
         ]);
     }
 
@@ -78,7 +55,7 @@ class BackgroundController extends Controller
             return response()->json(['message' => 'Background tidak ditemukan'], 404);
         }
 
-        return response()->json(['data' => $background]);
+        return response()->json(['data' => $this->withImageUrl($background)]);
     }
 
     // GET /api/admin/backgrounds?search=&category= (Admin: semua data aktif & nonaktif)
@@ -91,16 +68,10 @@ class BackgroundController extends Controller
                 'categories.name as category_name'
             );
 
-        if ($request->filled('search')) {
-            $query->where('backgrounds.name', 'ILIKE', '%' . $request->search . '%');
-        }
-
-        if ($request->filled('category')) {
-            $query->where('backgrounds.id_categories', $request->category);
-        }
+        $this->applyCatalogFilters($query, $request, 'backgrounds');
 
         return response()->json([
-            'data' => $query->orderBy('backgrounds.id_backgrounds')->get(),
+            'data' => $this->withImageUrlCollection($query->orderBy('backgrounds.id_backgrounds')->get()),
         ]);
     }
 
@@ -122,22 +93,23 @@ class BackgroundController extends Controller
             return response()->json(['message' => 'Background tidak ditemukan'], 404);
         }
 
-        return response()->json(['data' => $background]);
+        return response()->json(['data' => $this->withImageUrl($background)]);
     }
 
     // POST /api/admin/backgrounds (pengunggah dicatat dari token admin, bukan dari body)
     public function store(Request $request)
     {
         $data = $request->validate([
-            'id_categories' => 'nullable|exists:categories,id_categories',
-            'name'          => 'required|string|max:100',
-            'storage_path'  => 'required|string|max:255',
-            'is_active'     => 'boolean',
+            'id_categories' => ['nullable', Rule::exists('categories', 'id_categories')->where('type', 'background')],
+            'name'          => ['required', 'string', 'max:100'],
+            'image'         => ['required_without:storage_path', 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'storage_path'  => ['required_without:image', 'nullable', 'string', 'max:255'],
+            'is_active'     => ['sometimes', 'boolean'],
         ]);
 
         $cleanName = $this->normalizeName($data['name']);
 
-        if ($this->isDuplicateName($cleanName)) {
+        if ($this->isDuplicateName('backgrounds', 'id_backgrounds', $cleanName)) {
             return response()->json([
                 'message' => 'Nama background sudah digunakan.',
                 'errors'  => [
@@ -146,22 +118,36 @@ class BackgroundController extends Controller
             ], 422);
         }
 
-        $now = now();
-        $id = DB::table('backgrounds')->insertGetId([
-            'id_users'      => $request->user()->id_users,
-            'id_categories' => $data['id_categories'] ?? null,
-            'name'          => $data['name'],
-            'storage_path'  => $data['storage_path'],
-            'is_active'     => $data['is_active'] ?? true,
-            'created_at'    => $now,
-            'updated_at'    => $now,
-        ], 'id_backgrounds');
+        $storedFilePath = $request->hasFile('image')
+            ? $request->file('image')->store('backgrounds', 'public')
+            : null;
+        $storagePath = $storedFilePath ?? trim((string) $data['storage_path']);
 
-        $background = DB::table('backgrounds')->where('id_backgrounds', $id)->first();
+        try {
+            $now = now();
+            $id = DB::table('backgrounds')->insertGetId([
+                'id_users'      => $request->user()->id_users,
+                'id_categories' => $data['id_categories'] ?? null,
+                'name'          => $cleanName,
+                'storage_path'  => $storagePath,
+                'is_active'     => $request->boolean('is_active', true),
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ], 'id_backgrounds');
+        } catch (\Throwable $e) {
+            $this->deletePublicFileIfLocal($storedFilePath);
+            throw $e;
+        }
+
+        $background = DB::table('backgrounds')
+            ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
+            ->where('backgrounds.id_backgrounds', $id)
+            ->select('backgrounds.*', 'categories.name as category_name')
+            ->first();
 
         return response()->json([
             'message' => 'Background dibuat',
-            'data'    => $background,
+            'data'    => $this->withImageUrl($background),
         ], 201);
     }
 
@@ -169,8 +155,9 @@ class BackgroundController extends Controller
     public function update(Request $request, string $id)
     {
         abort_unless(ctype_digit($id), 404);
+        $backgroundId = (int) $id;
 
-        $background = DB::table('backgrounds')->where('id_backgrounds', $id)->first();
+        $background = DB::table('backgrounds')->where('id_backgrounds', $backgroundId)->first();
         if (! $background) {
             return response()->json(['message' => 'Background tidak ditemukan'], 404);
         }
@@ -182,16 +169,19 @@ class BackgroundController extends Controller
         }
 
         $data = $request->validate([
-            'id_categories' => 'sometimes|nullable|exists:categories,id_categories',
-            'name'          => 'sometimes|string|max:100',
-            'storage_path'  => 'sometimes|string|max:255',
-            'is_active'     => 'sometimes|boolean',
+            'id_categories' => ['sometimes', 'nullable', Rule::exists('categories', 'id_categories')->where('type', 'background')],
+            'name'          => ['sometimes', 'string', 'max:100'],
+            'image'         => ['sometimes', 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'storage_path'  => ['sometimes', 'nullable', 'string', 'max:255'],
+            'is_active'     => ['sometimes', 'boolean'],
         ]);
+
+        $updateData = [];
 
         if (array_key_exists('name', $data)) {
             $cleanName = $this->normalizeName($data['name']);
 
-            if ($this->isDuplicateName($cleanName, (int) $id)) {
+            if ($this->isDuplicateName('backgrounds', 'id_backgrounds', $cleanName, $backgroundId)) {
                 return response()->json([
                     'message' => 'Nama background sudah digunakan.',
                     'errors'  => [
@@ -200,18 +190,47 @@ class BackgroundController extends Controller
                 ], 422);
             }
 
-            $data['name'] = $cleanName;
+            $updateData['name'] = $cleanName;
         }
 
-        $data['updated_at'] = now();
+        if (array_key_exists('id_categories', $data)) {
+            $updateData['id_categories'] = $data['id_categories'] ?: null;
+        }
 
-        DB::table('backgrounds')->where('id_backgrounds', $id)->update($data);
+        if (array_key_exists('is_active', $data)) {
+            $updateData['is_active'] = $request->boolean('is_active');
+        }
 
-        $updated = DB::table('backgrounds')->where('id_backgrounds', $id)->first();
+        $newFilePath = null;
+        if ($request->hasFile('image')) {
+            $newFilePath = $request->file('image')->store('backgrounds', 'public');
+            $updateData['storage_path'] = $newFilePath;
+        } elseif (array_key_exists('storage_path', $data) && $data['storage_path'] !== null && trim($data['storage_path']) !== '') {
+            $updateData['storage_path'] = trim($data['storage_path']);
+        }
+
+        $updateData['updated_at'] = now();
+
+        try {
+            DB::table('backgrounds')->where('id_backgrounds', $backgroundId)->update($updateData);
+        } catch (\Throwable $e) {
+            $this->deletePublicFileIfLocal($newFilePath);
+            throw $e;
+        }
+
+        if ($newFilePath !== null && $background->storage_path !== $newFilePath) {
+            $this->deletePublicFileIfLocal($background->storage_path);
+        }
+
+        $updated = DB::table('backgrounds')
+            ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
+            ->where('backgrounds.id_backgrounds', $backgroundId)
+            ->select('backgrounds.*', 'categories.name as category_name')
+            ->first();
 
         return response()->json([
             'message' => 'Background diubah',
-            'data'    => $updated,
+            'data'    => $this->withImageUrl($updated),
         ]);
     }
 
@@ -239,6 +258,7 @@ class BackgroundController extends Controller
         }
 
         DB::table('backgrounds')->where('id_backgrounds', $id)->delete();
+        $this->deletePublicFileIfLocal($background->storage_path);
 
         return response()->json(['message' => 'Background dihapus']);
     }

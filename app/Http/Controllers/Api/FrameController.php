@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ManagesCatalogAssets;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,26 +10,9 @@ use Illuminate\Validation\Rule;
 
 class FrameController extends Controller
 {
+    use ManagesCatalogAssets;
+
     private const ALLOWED_LAYOUTS = ['single', 'strip_2', 'strip_3', 'grid_2x2', 'polaroid'];
-    private function normalizeName(string $name): string
-    {
-        $collapsed = preg_replace('/\s+/u', ' ', trim($name));
-        return $collapsed ?? trim($name);
-    }
-
-    private function isDuplicateName(string $name, ?int $ignoreId = null): bool
-    {
-        $lowerName = mb_strtolower($this->normalizeName($name), 'UTF-8');
-
-        $query = DB::table('frames')
-            ->whereRaw('LOWER(name) = ?', [$lowerName]);
-
-        if ($ignoreId !== null) {
-            $query->where('id_frames', '!=', $ignoreId);
-        }
-
-        return $query->exists();
-    }
 
     // GET /api/frames?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)
@@ -45,16 +29,10 @@ class FrameController extends Controller
                 'categories.name as category_name'
             );
 
-        if ($request->filled('search')) {
-            $query->where('frames.name', 'ILIKE', '%' . $request->search . '%');
-        }
-
-        if ($request->filled('category')) {
-            $query->where('frames.id_categories', $request->category);
-        }
+        $this->applyCatalogFilters($query, $request, 'frames');
 
         return response()->json([
-            'data' => $query->orderBy('frames.id_frames')->get(),
+            'data' => $this->withImageUrlCollection($query->orderBy('frames.id_frames')->get()),
         ]);
     }
 
@@ -81,7 +59,7 @@ class FrameController extends Controller
             return response()->json(['message' => 'Frame tidak ditemukan'], 404);
         }
 
-        return response()->json(['data' => $frame]);
+        return response()->json(['data' => $this->withImageUrl($frame)]);
     }
 
     // GET /api/admin/frames?search=&category= (Admin: semua data aktif & nonaktif)
@@ -94,16 +72,10 @@ class FrameController extends Controller
                 'categories.name as category_name'
             );
 
-        if ($request->filled('search')) {
-            $query->where('frames.name', 'ILIKE', '%' . $request->search . '%');
-        }
-
-        if ($request->filled('category')) {
-            $query->where('frames.id_categories', $request->category);
-        }
+        $this->applyCatalogFilters($query, $request, 'frames');
 
         return response()->json([
-            'data' => $query->orderBy('frames.id_frames')->get(),
+            'data' => $this->withImageUrlCollection($query->orderBy('frames.id_frames')->get()),
         ]);
     }
 
@@ -125,23 +97,24 @@ class FrameController extends Controller
             return response()->json(['message' => 'Frame tidak ditemukan'], 404);
         }
 
-        return response()->json(['data' => $frame]);
+        return response()->json(['data' => $this->withImageUrl($frame)]);
     }
 
     // POST /api/admin/frames
     public function store(Request $request)
     {
         $data = $request->validate([
-            'id_categories' => 'nullable|exists:categories,id_categories',
-            'name'          => 'required|string|max:120',
-            'storage_path'  => 'required|string|max:255',
-            'layout'        => ['nullable', 'string', Rule::in(self::ALLOWED_LAYOUTS)], 
-            'is_active'     => 'boolean',
+            'id_categories' => ['nullable', Rule::exists('categories', 'id_categories')->where('type', 'frame')],
+            'name'          => ['required', 'string', 'max:120'],
+            'image'         => ['required_without:storage_path', 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'storage_path'  => ['required_without:image', 'nullable', 'string', 'max:255'],
+            'layout'        => ['nullable', 'string', Rule::in(self::ALLOWED_LAYOUTS)],
+            'is_active'     => ['sometimes', 'boolean'],
         ]);
 
         $cleanName = $this->normalizeName($data['name']);
 
-        if ($this->isDuplicateName($cleanName)) {
+        if ($this->isDuplicateName('frames', 'id_frames', $cleanName)) {
             return response()->json([
                 'message' => 'Nama frame sudah digunakan.',
                 'errors'  => [
@@ -150,23 +123,37 @@ class FrameController extends Controller
             ], 422);
         }
 
-        $now = now();
-        $id = DB::table('frames')->insertGetId([
-            'id_users'      => $request->user()->id_users,
-            'id_categories' => $data['id_categories'] ?? null,
-            'name'          => $cleanName,
-            'storage_path'  => $data['storage_path'],
-            'layout'        => $data['layout'] ?? 'single',
-            'is_active'     => $data['is_active'] ?? true,
-            'created_at'    => $now,
-            'updated_at'    => $now,
-        ], 'id_frames');
+        $storedFilePath = $request->hasFile('image')
+            ? $request->file('image')->store('frames', 'public')
+            : null;
+        $storagePath = $storedFilePath ?? trim((string) $data['storage_path']);
 
-        $frame = DB::table('frames')->where('id_frames', $id)->first();
+        try {
+            $now = now();
+            $id = DB::table('frames')->insertGetId([
+                'id_users'      => $request->user()->id_users,
+                'id_categories' => $data['id_categories'] ?? null,
+                'name'          => $cleanName,
+                'storage_path'  => $storagePath,
+                'layout'        => $data['layout'] ?? 'single',
+                'is_active'     => $request->boolean('is_active', true),
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ], 'id_frames');
+        } catch (\Throwable $e) {
+            $this->deletePublicFileIfLocal($storedFilePath);
+            throw $e;
+        }
+
+        $frame = DB::table('frames')
+            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+            ->where('frames.id_frames', $id)
+            ->select('frames.*', 'categories.name as category_name')
+            ->first();
 
         return response()->json([
             'message' => 'Frame dibuat',
-            'data'    => $frame,
+            'data'    => $this->withImageUrl($frame),
         ], 201);
     }
 
@@ -188,25 +175,20 @@ class FrameController extends Controller
         }
 
         $data = $request->validate([
-            'id_categories' => ['sometimes', 'nullable', 'exists:categories,id_categories'],
+            'id_categories' => ['sometimes', 'nullable', Rule::exists('categories', 'id_categories')->where('type', 'frame')],
             'name'          => ['sometimes', 'string', 'max:120'],
-            'storage_path'  => ['sometimes', 'string', 'max:255'],
+            'image'         => ['sometimes', 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
+            'storage_path'  => ['sometimes', 'nullable', 'string', 'max:255'],
             'layout'        => ['sometimes', 'nullable', 'string', Rule::in(self::ALLOWED_LAYOUTS)],
             'is_active'     => ['sometimes', 'boolean'],
         ]);
 
+        $updateData = [];
+
         if (array_key_exists('name', $data)) {
             $cleanName = $this->normalizeName($data['name']);
-            $lowerName = function_exists('mb_strtolower')
-                ? mb_strtolower($cleanName, 'UTF-8')
-                : strtolower($cleanName);
 
-            $exists = DB::table('frames')
-                ->whereRaw('LOWER(name) = ?', [$lowerName])
-                ->where('id_frames', '!=', $frameId)
-                ->exists();
-
-            if ($exists) {
+            if ($this->isDuplicateName('frames', 'id_frames', $cleanName, $frameId)) {
                 return response()->json([
                     'message' => 'Nama frame sudah digunakan.',
                     'errors'  => [
@@ -215,18 +197,51 @@ class FrameController extends Controller
                 ], 422);
             }
 
-            $data['name'] = $cleanName;
+            $updateData['name'] = $cleanName;
         }
 
-        if ($data !== []) {
-            DB::table('frames')->where('id_frames', $frameId)->update($data);
+        if (array_key_exists('id_categories', $data)) {
+            $updateData['id_categories'] = $data['id_categories'] ?: null;
         }
 
-        $updated = DB::table('frames')->where('id_frames', $frameId)->first();
+        if (array_key_exists('layout', $data)) {
+            $updateData['layout'] = $data['layout'] ?: 'single';
+        }
+
+        if (array_key_exists('is_active', $data)) {
+            $updateData['is_active'] = $request->boolean('is_active');
+        }
+
+        $newFilePath = null;
+        if ($request->hasFile('image')) {
+            $newFilePath = $request->file('image')->store('frames', 'public');
+            $updateData['storage_path'] = $newFilePath;
+        } elseif (array_key_exists('storage_path', $data) && $data['storage_path'] !== null && trim($data['storage_path']) !== '') {
+            $updateData['storage_path'] = trim($data['storage_path']);
+        }
+
+        $updateData['updated_at'] = now();
+
+        try {
+            DB::table('frames')->where('id_frames', $frameId)->update($updateData);
+        } catch (\Throwable $e) {
+            $this->deletePublicFileIfLocal($newFilePath);
+            throw $e;
+        }
+
+        if ($newFilePath !== null && $frame->storage_path !== $newFilePath) {
+            $this->deletePublicFileIfLocal($frame->storage_path);
+        }
+
+        $updated = DB::table('frames')
+            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+            ->where('frames.id_frames', $frameId)
+            ->select('frames.*', 'categories.name as category_name')
+            ->first();
 
         return response()->json([
             'message' => 'Frame diubah',
-            'data'    => $updated,
+            'data'    => $this->withImageUrl($updated),
         ]);
     }
 
@@ -254,6 +269,7 @@ class FrameController extends Controller
         }
 
         DB::table('frames')->where('id_frames', $id)->delete();
+        $this->deletePublicFileIfLocal($frame->storage_path);
 
         return response()->json(['message' => 'Frame dihapus']);
     }

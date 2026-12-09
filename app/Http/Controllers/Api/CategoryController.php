@@ -37,7 +37,12 @@ class CategoryController extends Controller
             ->select('id_categories', 'name', 'type');
 
         if ($request->filled('type')) {
-            $query->where('type', $request->string('type'));
+            $query->where('type', (string) $request->input('type'));
+        }
+
+        if ($request->filled('search')) {
+            $term = '%' . mb_strtolower((string) $request->input('search'), 'UTF-8') . '%';
+            $query->whereRaw('LOWER(name) LIKE ?', [$term]);
         }
 
         return response()->json([
@@ -87,7 +92,8 @@ class CategoryController extends Controller
         ], 'id_categories');
 
         return response()->json([
-            'data' => DB::table('categories')->where('id_categories', $id)->first(),
+            'message' => 'Kategori dibuat',
+            'data'    => DB::table('categories')->where('id_categories', $id)->first(),
         ], 201);
     }
 
@@ -146,7 +152,8 @@ class CategoryController extends Controller
         }
 
         return response()->json([
-            'data' => DB::table('categories')->where('id_categories', $catId)->first(),
+            'message' => 'Kategori diperbarui',
+            'data'    => DB::table('categories')->where('id_categories', $catId)->first(),
         ]);
     }
 
@@ -176,5 +183,3 @@ class CategoryController extends Controller
         return response()->json(['message' => 'Kategori berhasil dihapus.']);
     }
 }
-
-//bug : tidak bisa hanya mengubah type karena namanya sama
