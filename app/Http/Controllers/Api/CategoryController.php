@@ -9,6 +9,27 @@ use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
+    private function normalizeName(string $name): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', trim($name));
+        return $collapsed ?? trim($name);
+    }
+
+    private function isDuplicateName(string $name, string $type, ?int $ignoreId = null): bool
+    {
+        $lowerName = mb_strtolower($this->normalizeName($name), 'UTF-8');
+
+        $query = DB::table('categories')
+            ->where('type', $type)
+            ->whereRaw('LOWER(name) = ?', [$lowerName]);
+
+        if ($ignoreId !== null) {
+            $query->where('id_categories', '!=', $ignoreId);
+        }
+
+        return $query->exists();
+    }
+
     // Publik: daftar kategori (opsional filter ?type=frame|background)
     public function index(Request $request)
     {
@@ -24,22 +45,46 @@ class CategoryController extends Controller
         ]);
     }
 
+    // Admin: detail kategori
+    public function show(string $id)
+    {
+        abort_unless(ctype_digit($id), 404);
+
+        $cat = DB::table('categories')
+            ->where('id_categories', (int) $id)
+            ->select('id_categories', 'name', 'type')
+            ->first();
+
+        if (! $cat) {
+            return response()->json(['message' => 'Kategori tidak ditemukan.'], 404);
+        }
+
+        return response()->json(['data' => $cat]);
+    }
+
     // Admin: tambah kategori
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('categories')->where(
-                    fn ($q) => $q->where('type', $request->input('type'))
-                ),
-            ],
+            'name' => ['required', 'string', 'max:100'],
             'type' => ['required', 'string', Rule::in(['frame', 'background'])],
         ]);
 
-        $id = DB::table('categories')->insertGetId($validated, 'id_categories');
+        $cleanName = $this->normalizeName($validated['name']);
+
+        if ($this->isDuplicateName($cleanName, $validated['type'])) {
+            return response()->json([
+                'message' => 'Nama kategori sudah digunakan untuk tipe ini.',
+                'errors'  => [
+                    'name' => ['Nama kategori tidak boleh sama dengan yang sudah ada.'],
+                ],
+            ], 422);
+        }
+
+        $id = DB::table('categories')->insertGetId([
+            'name' => $cleanName,
+            'type' => $validated['type'],
+        ], 'id_categories');
 
         return response()->json([
             'data' => DB::table('categories')->where('id_categories', $id)->first(),
@@ -47,30 +92,24 @@ class CategoryController extends Controller
     }
 
     // Admin: ubah kategori
-    public function update(Request $request, int $id)
+    public function update(Request $request, string $id)
     {
-        $cat = DB::table('categories')->where('id_categories', $id)->first();
+        abort_unless(ctype_digit($id), 404);
+        $catId = (int) $id;
+
+        $cat = DB::table('categories')->where('id_categories', $catId)->first();
         if (! $cat) {
             return response()->json(['message' => 'Kategori tidak ditemukan.'], 404);
         }
 
-        $typeForRule = $request->input('type', $cat->type);
-
         $validated = $request->validate([
-            'name' => [
-                'sometimes',
-                'string',
-                'max:100',
-                Rule::unique('categories')
-                    ->ignore($id, 'id_categories')
-                    ->where(fn ($q) => $q->where('type', $typeForRule)),
-            ],
+            'name' => ['sometimes', 'string', 'max:100'],
             'type' => ['sometimes', 'string', Rule::in(['frame', 'background'])],
         ]);
 
         if (isset($validated['type']) && $validated['type'] !== $cat->type) {
-            $inUse = DB::table('frames')->where('id_categories', $id)->exists()
-                || DB::table('backgrounds')->where('id_categories', $id)->exists();
+            $inUse = DB::table('frames')->where('id_categories', $catId)->exists()
+                || DB::table('backgrounds')->where('id_categories', $catId)->exists();
 
             if ($inUse) {
                 return response()->json([
@@ -79,23 +118,51 @@ class CategoryController extends Controller
             }
         }
 
-        DB::table('categories')->where('id_categories', $id)->update($validated);
+        $targetType = $validated['type'] ?? $cat->type;
+        $targetName = array_key_exists('name', $validated)
+            ? $this->normalizeName($validated['name'])
+            : $cat->name;
+
+        // Cek duplikat hanya dalam targetType yang sama (nama sama di tipe berbeda tetap boleh)
+        if ($this->isDuplicateName($targetName, $targetType, $catId)) {
+            return response()->json([
+                'message' => 'Nama kategori sudah digunakan untuk tipe ini.',
+                'errors'  => [
+                    'name' => ['Nama kategori tidak boleh sama pada tipe yang sama.'],
+                ],
+            ], 422);
+        }
+
+        $updateData = [];
+        if (array_key_exists('name', $validated)) {
+            $updateData['name'] = $targetName;
+        }
+        if (array_key_exists('type', $validated)) {
+            $updateData['type'] = $validated['type'];
+        }
+
+        if ($updateData !== []) {
+            DB::table('categories')->where('id_categories', $catId)->update($updateData);
+        }
 
         return response()->json([
-            'data' => DB::table('categories')->where('id_categories', $id)->first(),
+            'data' => DB::table('categories')->where('id_categories', $catId)->first(),
         ]);
     }
 
     // Admin: hapus kategori jika belum dipakai
-    public function destroy(int $id)
+    public function destroy(string $id)
     {
-        $cat = DB::table('categories')->where('id_categories', $id)->first();
+        abort_unless(ctype_digit($id), 404);
+        $catId = (int) $id;
+
+        $cat = DB::table('categories')->where('id_categories', $catId)->first();
         if (! $cat) {
             return response()->json(['message' => 'Kategori tidak ditemukan.'], 404);
         }
 
-        $frameCount = DB::table('frames')->where('id_categories', $id)->count();
-        $bgCount = DB::table('backgrounds')->where('id_categories', $id)->count();
+        $frameCount = DB::table('frames')->where('id_categories', $catId)->count();
+        $bgCount = DB::table('backgrounds')->where('id_categories', $catId)->count();
         $totalUsed = $frameCount + $bgCount;
 
         if ($totalUsed > 0) {
@@ -104,8 +171,10 @@ class CategoryController extends Controller
             ], 409);
         }
 
-        DB::table('categories')->where('id_categories', $id)->delete();
+        DB::table('categories')->where('id_categories', $catId)->delete();
 
         return response()->json(['message' => 'Kategori berhasil dihapus.']);
     }
 }
+
+//bug : tidak bisa hanya mengubah type karena namanya sama

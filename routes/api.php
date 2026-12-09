@@ -6,6 +6,18 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FrameController;
 use App\Http\Controllers\Api\PhotoController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\GalleryController;
+
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::view('/login', 'admin.login')->name('login');
+    Route::view('/dashboard', 'admin.dashboard')->name('dashboard');
+});
+
+
+// Fitur Gallery
+Route::get('/gallery', [GalleryController::class, 'index']);
+Route::get('/gallery/{id}/image', [GalleryController::class, 'image']);
 
 // Autentikasi Admin
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');

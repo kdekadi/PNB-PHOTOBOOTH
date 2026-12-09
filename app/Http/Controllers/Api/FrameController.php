@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class FrameController extends Controller
 {
@@ -173,8 +174,9 @@ class FrameController extends Controller
     public function update(Request $request, string $id)
     {
         abort_unless(ctype_digit($id), 404);
+        $frameId = (int) $id;
 
-        $frame = DB::table('frames')->where('id_frames', $id)->first();
+        $frame = DB::table('frames')->where('id_frames', $frameId)->first();
         if (! $frame) {
             return response()->json(['message' => 'Frame tidak ditemukan'], 404);
         }
@@ -186,17 +188,25 @@ class FrameController extends Controller
         }
 
         $data = $request->validate([
-            'id_categories' => 'sometimes|nullable|exists:categories,id_categories',
-            'name'          => 'sometimes|string|max:120',
-            'storage_path'  => 'sometimes|string|max:255',
+            'id_categories' => ['sometimes', 'nullable', 'exists:categories,id_categories'],
+            'name'          => ['sometimes', 'string', 'max:120'],
+            'storage_path'  => ['sometimes', 'string', 'max:255'],
             'layout'        => ['sometimes', 'nullable', 'string', Rule::in(self::ALLOWED_LAYOUTS)],
-            'is_active'     => 'sometimes|boolean',
+            'is_active'     => ['sometimes', 'boolean'],
         ]);
 
         if (array_key_exists('name', $data)) {
             $cleanName = $this->normalizeName($data['name']);
+            $lowerName = function_exists('mb_strtolower')
+                ? mb_strtolower($cleanName, 'UTF-8')
+                : strtolower($cleanName);
 
-            if ($this->isDuplicateName($cleanName, (int) $id)) {
+            $exists = DB::table('frames')
+                ->whereRaw('LOWER(name) = ?', [$lowerName])
+                ->where('id_frames', '!=', $frameId)
+                ->exists();
+
+            if ($exists) {
                 return response()->json([
                     'message' => 'Nama frame sudah digunakan.',
                     'errors'  => [
@@ -208,11 +218,11 @@ class FrameController extends Controller
             $data['name'] = $cleanName;
         }
 
-        $data['updated_at'] = now();
+        if ($data !== []) {
+            DB::table('frames')->where('id_frames', $frameId)->update($data);
+        }
 
-        DB::table('frames')->where('id_frames', $id)->update($data);
-
-        $updated = DB::table('frames')->where('id_frames', $id)->first();
+        $updated = DB::table('frames')->where('id_frames', $frameId)->first();
 
         return response()->json([
             'message' => 'Frame diubah',
