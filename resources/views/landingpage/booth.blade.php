@@ -6,33 +6,33 @@
     <title>PNB Photobooth — Politeknik Negeri Bali</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#f4f7fb] text-slate-900 min-h-screen flex flex-col">
+<body class="bg-[#f4f7fb] text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
     {{-- Navbar --}}
     @include('landingpage.partials.navbar')
 
     {{-- Stepper Bar --}}
     <div class="bg-white border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3 text-xs sm:text-sm">
-                <button type="button" onclick="showStep(1)" id="stepBadge1" class="flex items-center gap-2 font-bold text-[#0a1e5e] cursor-pointer">
-                    <span class="w-6 h-6 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-xs">1</span>
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1 sm:gap-3 text-[11px] sm:text-sm min-w-0">
+                <button type="button" onclick="showStep(1)" id="stepBadge1" class="flex items-center gap-1 sm:gap-2 font-bold text-[#0a1e5e] cursor-pointer shrink-0">
+                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px] sm:text-xs">1</span>
                     <span>Frame</span>
                 </button>
-                <span class="w-8 h-[2px] bg-slate-200"></span>
-                <button type="button" onclick="showStep(2)" id="stepBadge2" class="flex items-center gap-2 font-medium text-slate-400 cursor-pointer">
-                    <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs">2</span>
+                <span class="w-3 sm:w-8 h-[2px] bg-slate-200 shrink-0"></span>
+                <button type="button" onclick="showStep(2)" id="stepBadge2" class="flex items-center gap-1 sm:gap-2 font-medium text-slate-400 cursor-pointer shrink-0">
+                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs">2</span>
                     <span>Kamera</span>
                 </button>
-                <span class="w-8 h-[2px] bg-slate-200"></span>
-                <button type="button" onclick="showStep(3)" id="stepBadge3" class="flex items-center gap-2 font-medium text-slate-400 cursor-pointer">
-                    <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs">3</span>
+                <span class="w-3 sm:w-8 h-[2px] bg-slate-200 shrink-0"></span>
+                <button type="button" onclick="showStep(3)" id="stepBadge3" class="flex items-center gap-1 sm:gap-2 font-medium text-slate-400 cursor-pointer shrink-0">
+                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs">3</span>
                     <span>Hasil</span>
                 </button>
             </div>
 
-            <div id="activePresetPill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800">
-                <span>Preset Aktif:</span>
-                <span id="presetNameLabel">Strip 3 foto</span>
+            <div id="activePresetPill" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-semibold text-amber-800 shrink-0 max-w-[125px] sm:max-w-none">
+                <span class="hidden sm:inline">Preset Aktif:</span>
+                <span id="presetNameLabel" class="truncate">Strip 3 foto</span>
             </div>
         </div>
     </div>
@@ -181,6 +181,7 @@
                             <span id="slotCounterText" class="text-xs font-semibold text-slate-500">0/3 Terisi</span>
                         </div>
                         <div id="photoSlotsContainer" class="grid grid-cols-3 gap-2"></div>
+                        <input id="singleSlotFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
                         <div class="flex items-center justify-between gap-2">
                             <p id="slotInstructionText" class="text-[11px] text-slate-400">
                                 Lengkapi semua slot foto dulu sebelum memilih fitur AI.
@@ -205,7 +206,6 @@
                             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Semua Foto Siap</span>
                         </div>
 
-                        {{-- 2 Tombol Fitur AI Terpisah --}}
                         <div class="grid grid-cols-2 gap-2.5">
                             <button type="button" id="btnChooseRemoveBg"
                                 class="py-2.5 px-3 rounded-xl border-2 border-[#0a1e5e] bg-[#0a1e5e] text-white text-xs font-bold text-center transition cursor-pointer">
@@ -220,7 +220,6 @@
 
                         <div id="aiStatusBanner" class="hidden p-2.5 rounded-lg text-xs bg-blue-50 text-blue-800 border border-blue-200"></div>
 
-                        {{-- Sub-Panel Hapus BG: Baru Muncul Saat Tombol "Hapus BG" Ditekan --}}
                         <div id="removeBgPanel" class="hidden space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold text-slate-900">Pilih Background / Upload Galeri</span>
@@ -229,7 +228,6 @@
 
                             <div id="virtualBgGrid" class="grid grid-cols-3 gap-2"></div>
 
-                            {{-- Opsi Upload Background dari Galeri --}}
                             <div class="space-y-1.5 pt-1">
                                 <label class="w-full py-2 px-3 rounded-lg bg-white hover:bg-blue-50 border border-dashed border-[#0a1e5e]/50 text-[#0a1e5e] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
                                     <span>Upload dari Galeri Perangkat</span>
@@ -265,7 +263,12 @@
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                     <h2 class="text-lg font-bold text-slate-900">3. Hasil Akhir &amp; Publikasi Galeri</h2>
-                    <canvas id="finalCanvas" width="600" height="800" class="w-full max-h-[460px] object-contain bg-slate-100 rounded-xl border border-slate-200"></canvas>
+
+                    <div class="bg-slate-100 rounded-xl border border-slate-200 p-3 flex items-center justify-center">
+                        <canvas id="finalCanvas" width="600" height="1200"
+                            style="max-height: 400px; width: auto; max-width: 100%;"
+                            class="rounded-lg shadow-2xs"></canvas>
+                    </div>
 
                     <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
                         <input id="shareToGalleryCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-[#0a1e5e]">
@@ -325,6 +328,33 @@
             return fetch(url, { ...options, headers });
         }
 
+        async function fetchJsonWithTimeout(url, timeoutMs = 15000, retries = 1) {
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    const res = await apiFetch(url, { signal: controller.signal });
+                    if (!res.ok) {
+                        if (attempt < retries && [408, 429, 502, 503, 504].includes(res.status)) {
+                            await new Promise((r) => setTimeout(r, 500));
+                            continue;
+                        }
+                        return null;
+                    }
+                    return await res.json().catch(() => null);
+                } catch (_) {
+                    if (attempt < retries) {
+                        await new Promise((r) => setTimeout(r, 500));
+                        continue;
+                    }
+                    return null;
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+            return null;
+        }
+
         const BG_SWATCHES = [
             'bg-gradient-to-b from-[#0a1e5e] via-blue-700 to-amber-400 text-white',
             'bg-gradient-to-b from-[#0a1e5e] to-emerald-600 text-white',
@@ -342,6 +372,7 @@
         let selectedBgId = null;
         let uploadedGalleryBgFile = null;
         let countdownSeconds = 3;
+        let targetUploadSlotIndex = 0;
 
         let rawCapturedBlobs = [];
         let workingPhotoBlobs = [];
@@ -394,9 +425,26 @@
             return 3;
         }
 
+        function countFilledSlots() {
+            const total = detectSlots(selectedFrame);
+            let filled = 0;
+            for (let i = 0; i < total; i++) {
+                if (rawCapturedBlobs[i]) filled++;
+            }
+            return filled;
+        }
+
         function allSlotsCompleted() {
             const total = detectSlots(selectedFrame);
-            return total > 0 && rawCapturedBlobs.length >= total;
+            return total > 0 && countFilledSlots() >= total;
+        }
+
+        function getFirstEmptySlotIndex() {
+            const total = detectSlots(selectedFrame);
+            for (let i = 0; i < total; i++) {
+                if (!rawCapturedBlobs[i]) return i;
+            }
+            return 0;
         }
 
         function extractPhotoToken(res, json) {
@@ -451,11 +499,11 @@
                 const badge = document.getElementById(`stepBadge${n}`);
                 const circle = badge.querySelector('span:first-child');
                 if (n === step) {
-                    badge.className = 'flex items-center gap-2 font-bold text-[#0a1e5e] cursor-pointer';
-                    circle.className = 'w-6 h-6 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-xs';
+                    badge.className = 'flex items-center gap-1 sm:gap-2 font-bold text-[#0a1e5e] cursor-pointer shrink-0';
+                    circle.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px] sm:text-xs';
                 } else {
-                    badge.className = 'flex items-center gap-2 font-medium text-slate-400 cursor-pointer';
-                    circle.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs';
+                    badge.className = 'flex items-center gap-1 sm:gap-2 font-medium text-slate-400 cursor-pointer shrink-0';
+                    circle.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs';
                 }
             });
 
@@ -627,34 +675,44 @@
         function renderSlots() {
             const container = document.getElementById('photoSlotsContainer');
             const total = detectSlots(selectedFrame);
-            const displayBlobs = workingPhotoBlobs.length === rawCapturedBlobs.length && workingPhotoBlobs.length > 0
-                ? workingPhotoBlobs
-                : rawCapturedBlobs;
+            const hasWorking = workingPhotoBlobs.length === total;
+            const displayBlobs = hasWorking ? workingPhotoBlobs : rawCapturedBlobs;
 
             container.innerHTML = '';
 
             for (let i = 0; i < total; i++) {
                 const blob = displayBlobs[i];
-                const box = document.createElement('div');
-                box.className = 'h-20 rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center overflow-hidden text-center';
+                const box = document.createElement('button');
+                box.type = 'button';
+                box.title = `Upload foto untuk Slot ${i + 1}`;
+                box.className = 'group relative h-20 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 hover:border-[#0a1e5e]/50 flex flex-col items-center justify-center overflow-hidden text-center cursor-pointer transition';
+
+                box.addEventListener('click', () => {
+                    targetUploadSlotIndex = i;
+                    document.getElementById('singleSlotFileInput').click();
+                });
+
                 if (blob) {
                     const url = URL.createObjectURL(blob);
-                    box.innerHTML = `<img src="${url}" alt="Slot ${i + 1}" class="w-full h-full object-cover">`;
+                    box.innerHTML = `
+                        <img src="${url}" alt="Slot ${i + 1}" class="w-full h-full object-cover">
+                        <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold">Slot ${i + 1}</span>
+                    `;
                 } else {
                     box.innerHTML = `<span class="text-sm font-bold text-slate-600">${i + 1}</span><span class="text-[10px] text-slate-400">SLOT ${i + 1}</span>`;
                 }
                 container.appendChild(box);
             }
 
-            const countText = `${rawCapturedBlobs.length}/${total} Terisi`;
-            document.getElementById('slotCounterText').textContent = countText;
+            const filled = countFilledSlots();
+            document.getElementById('slotCounterText').textContent = `${filled}/${total} Terisi`;
 
             const instr = document.getElementById('slotInstructionText');
             if (allSlotsCompleted()) {
                 instr.textContent = 'Semua foto selesai diambil. Fitur AI bersifat opsional sebelum lanjut ke hasil.';
                 instr.className = 'text-[11px] text-emerald-700 font-medium';
             } else {
-                instr.textContent = `Ambil ${total - rawCapturedBlobs.length} foto lagi hingga semua slot terisi.`;
+                instr.textContent = `Ambil ${total - filled} foto lagi hingga semua slot terisi.`;
                 instr.className = 'text-[11px] text-slate-400';
             }
 
@@ -731,6 +789,169 @@
             });
         }
 
+        function drawImageCover(ctx, img, x, y, w, h) {
+            const imgW = img.naturalWidth || img.width || 1;
+            const imgH = img.naturalHeight || img.height || 1;
+            const imgRatio = imgW / imgH;
+            const boxRatio = w / h;
+
+            let sx = 0;
+            let sy = 0;
+            let sw = imgW;
+            let sh = imgH;
+
+            if (imgRatio > boxRatio) {
+                sh = imgH;
+                sw = imgH * boxRatio;
+                sx = (imgW - sw) / 2;
+            } else {
+                sw = imgW;
+                sh = imgW / boxRatio;
+                sy = (imgH - sh) / 2;
+            }
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, w, h);
+            ctx.clip();
+            ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+            ctx.restore();
+        }
+
+        function detectFrameSlotsAccurate(frameImg, expectedCount) {
+            const w = frameImg.naturalWidth || 600;
+            const h = frameImg.naturalHeight || 1200;
+
+            try {
+                const probe = document.createElement('canvas');
+                const scale = Math.min(1, 360 / w);
+                const pw = Math.max(10, Math.round(w * scale));
+                const ph = Math.max(10, Math.round(h * scale));
+                probe.width = pw;
+                probe.height = ph;
+
+                const pctx = probe.getContext('2d', { willReadFrequently: true });
+                pctx.drawImage(frameImg, 0, 0, pw, ph);
+                const { data } = pctx.getImageData(0, 0, pw, ph);
+
+                const isTransparent = (x, y) => {
+                    if (x < 0 || y < 0 || x >= pw || y >= ph) return false;
+                    return data[(y * pw + x) * 4 + 3] < 80;
+                };
+
+                const midX0 = Math.round(pw * 0.38);
+                const midX1 = Math.round(pw * 0.62);
+                const midWidth = Math.max(1, midX1 - midX0 + 1);
+
+                let contentTop = 0;
+                for (let y = 0; y < ph; y++) {
+                    let opaque = 0;
+                    for (let x = midX0; x <= midX1; x++) if (!isTransparent(x, y)) opaque++;
+                    if (opaque / midWidth > 0.5) { contentTop = y; break; }
+                }
+
+                let contentBottom = ph - 1;
+                for (let y = ph - 1; y >= 0; y--) {
+                    let opaque = 0;
+                    for (let x = midX0; x <= midX1; x++) if (!isTransparent(x, y)) opaque++;
+                    if (opaque / midWidth > 0.5) { contentBottom = y; break; }
+                }
+
+                const bands = [];
+                let inBand = false;
+                let bandStart = 0;
+
+                for (let y = contentTop; y <= contentBottom; y++) {
+                    let trans = 0;
+                    for (let x = midX0; x <= midX1; x++) if (isTransparent(x, y)) trans++;
+                    const open = (trans / midWidth) > 0.6;
+
+                    if (open && !inBand) {
+                        inBand = true;
+                        bandStart = y;
+                    } else if (!open && inBand) {
+                        inBand = false;
+                        if (y - bandStart >= ph * 0.05) {
+                            bands.push({ y0: bandStart, y1: y - 1 });
+                        }
+                    }
+                }
+                if (inBand && (contentBottom - bandStart) >= ph * 0.05) {
+                    bands.push({ y0: bandStart, y1: contentBottom });
+                }
+
+                if (bands.length > 0) {
+                    const centerX = Math.round(pw * 0.5);
+                    const rects = [];
+
+                    for (const b of bands) {
+                        const midY = Math.round((b.y0 + b.y1) / 2);
+
+                        let leftEdge = centerX;
+                        while (leftEdge > 0 && isTransparent(leftEdge - 1, midY)) leftEdge--;
+
+                        let rightEdge = centerX;
+                        while (rightEdge < pw - 1 && isTransparent(rightEdge + 1, midY)) rightEdge++;
+
+                        let splitX = -1;
+                        for (let x = leftEdge + 4; x <= rightEdge - 4; x++) {
+                            if (!isTransparent(x, midY)) {
+                                splitX = x;
+                                break;
+                            }
+                        }
+
+                        const bleed = 2;
+                        if (splitX !== -1) {
+                            let leftEnd = splitX - 1;
+                            let rightStart = splitX + 1;
+                            while (rightStart < pw - 1 && !isTransparent(rightStart, midY)) rightStart++;
+                            let rightEnd = rightStart;
+                            while (rightEnd < pw - 1 && isTransparent(rightEnd + 1, midY)) rightEnd++;
+
+                            rects.push({
+                                x: Math.max(0, leftEdge / scale - bleed),
+                                y: Math.max(0, b.y0 / scale - bleed),
+                                w: Math.max(20, (leftEnd - leftEdge) / scale + bleed * 2),
+                                h: Math.max(20, (b.y1 - b.y0) / scale + bleed * 2),
+                            });
+                            rects.push({
+                                x: Math.max(0, rightStart / scale - bleed),
+                                y: Math.max(0, b.y0 / scale - bleed),
+                                w: Math.max(20, (rightEnd - rightStart) / scale + bleed * 2),
+                                h: Math.max(20, (b.y1 - b.y0) / scale + bleed * 2),
+                            });
+                        } else {
+                            rects.push({
+                                x: Math.max(0, leftEdge / scale - bleed),
+                                y: Math.max(0, b.y0 / scale - bleed),
+                                w: Math.max(20, (rightEdge - leftEdge) / scale + bleed * 2),
+                                h: Math.max(20, (b.y1 - b.y0) / scale + bleed * 2),
+                            });
+                        }
+                    }
+
+                    if (rects.length > 0) return rects;
+                }
+            } catch (_) {}
+
+            const count = Math.max(1, expectedCount || 3);
+            const slotX = w * 0.21;
+            const slotW = w * 0.58;
+            const topStart = h * 0.195;
+            const bottomEnd = h * 0.785;
+            const areaH = Math.max(60, bottomEnd - topStart);
+            const gap = count > 1 ? Math.min(24, areaH * 0.035) : 0;
+            const slotH = (areaH - gap * (count - 1)) / count;
+
+            return Array.from({ length: count }, (_, i) => ({
+                x: slotX,
+                y: topStart + i * (slotH + gap),
+                w: slotW,
+                h: slotH,
+            }));
+        }
+
         async function compositeSegmentedWithBackground(transparentPngBlob) {
             const fgUrl = URL.createObjectURL(transparentPngBlob);
             try {
@@ -747,7 +968,7 @@
                     const bgUrl = URL.createObjectURL(uploadedGalleryBgFile);
                     try {
                         const bgImg = await loadImageFromSource(bgUrl);
-                        ctx.drawImage(bgImg, 0, 0, w, h);
+                        drawImageCover(ctx, bgImg, 0, 0, w, h);
                     } finally {
                         URL.revokeObjectURL(bgUrl);
                     }
@@ -756,11 +977,11 @@
                     const bgImgUrl = resolveAssetUrl(bgObj);
                     if (bgImgUrl) {
                         const bgImg = await loadImageFromSource(bgImgUrl);
-                        ctx.drawImage(bgImg, 0, 0, w, h);
+                        drawImageCover(ctx, bgImg, 0, 0, w, h);
                     }
                 }
 
-                ctx.drawImage(fgImg, 0, 0, w, h);
+                drawImageCover(ctx, fgImg, 0, 0, w, h);
                 return await new Promise((r) => canvas.toBlob(r, 'image/png', 0.96));
             } finally {
                 URL.revokeObjectURL(fgUrl);
@@ -834,7 +1055,7 @@
                     snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
 
                     const rawBlob = await new Promise((r) => snapCanvas.toBlob(r, 'image/jpeg', 0.92));
-                    rawCapturedBlobs.push(rawBlob);
+                    rawCapturedBlobs[i] = rawBlob;
                     workingPhotoBlobs = [...rawCapturedBlobs];
                     renderSlots();
                 }
@@ -852,14 +1073,41 @@
             if (!files.length) return;
             const totalSlots = detectSlots(selectedFrame);
 
-            rawCapturedBlobs = files.slice(0, totalSlots);
-            workingPhotoBlobs = [...rawCapturedBlobs];
+            if (allSlotsCompleted() && files.length === totalSlots) {
+                rawCapturedBlobs = files.slice(0, totalSlots);
+            } else {
+                let cursor = getFirstEmptySlotIndex();
+                for (const file of files) {
+                    if (cursor >= totalSlots) cursor = 0;
+                    rawCapturedBlobs[cursor] = file;
+                    cursor++;
+                }
+            }
+
+            workingPhotoBlobs = [];
             activePhotoToken = null;
             renderSlots();
 
             document.getElementById('cameraStatusText').textContent = allSlotsCompleted()
                 ? 'Semua foto selesai — pilih fitur AI (opsional) atau lanjut ke hasil'
-                : `Terisi ${rawCapturedBlobs.length} dari ${totalSlots} slot`;
+                : `Terisi ${countFilledSlots()} dari ${totalSlots} slot`;
+            e.target.value = '';
+        });
+
+        document.getElementById('singleSlotFileInput').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const totalSlots = detectSlots(selectedFrame);
+            const idx = Math.min(Math.max(0, targetUploadSlotIndex), totalSlots - 1);
+
+            rawCapturedBlobs[idx] = file;
+            workingPhotoBlobs = [];
+            activePhotoToken = null;
+            renderSlots();
+
+            document.getElementById('cameraStatusText').textContent = allSlotsCompleted()
+                ? 'Semua foto selesai — pilih fitur AI (opsional) atau lanjut ke hasil'
+                : `Slot ${idx + 1} diperbarui (${countFilledSlots()}/${totalSlots} terisi)`;
             e.target.value = '';
         });
 
@@ -963,32 +1211,63 @@
             }
         });
 
-        function drawFinalCanvas() {
+        async function drawFinalCanvas() {
             const canvas = document.getElementById('finalCanvas');
             const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#0a1e5e';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             const photosToDraw = workingPhotoBlobs.length ? workingPhotoBlobs : rawCapturedBlobs;
-            if (!photosToDraw.length) return;
+            const totalSlots = detectSlots(selectedFrame);
+            const frameUrl = resolveAssetUrl(selectedFrame);
 
-            const count = photosToDraw.length;
-            const slotHeight = (canvas.height - 80) / count;
+            let frameImg = null;
+            if (frameUrl) {
+                try {
+                    frameImg = await loadImageFromSource(frameUrl);
+                } catch (_) {
+                    frameImg = null;
+                }
+            }
 
-            photosToDraw.forEach((blob, idx) => {
-                const url = URL.createObjectURL(blob);
-                const img = new Image();
-                img.onload = () => {
-                    const y = 30 + idx * slotHeight;
-                    const h = slotHeight - 16;
-                    const w = canvas.width - 80;
-                    ctx.drawImage(img, 40, y, w, h);
-                    URL.revokeObjectURL(url);
-                };
-                img.src = url;
-            });
+            const targetW = 600;
+            if (frameImg && frameImg.naturalWidth && frameImg.naturalHeight) {
+                const scaleRatio = targetW / frameImg.naturalWidth;
+                canvas.width = targetW;
+                canvas.height = Math.max(300, Math.round(frameImg.naturalHeight * scaleRatio));
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const rawSlots = detectFrameSlotsAccurate(frameImg, totalSlots);
+                const slotsRect = rawSlots.map((r) => ({
+                    x: r.x * scaleRatio,
+                    y: r.y * scaleRatio,
+                    w: r.w * scaleRatio,
+                    h: r.h * scaleRatio,
+                }));
+
+                for (let i = 0; i < Math.min(photosToDraw.length, slotsRect.length); i++) {
+                    const blob = photosToDraw[i];
+                    if (!blob) continue;
+                    const rect = slotsRect[i];
+                    const url = URL.createObjectURL(blob);
+                    try {
+                        const img = await loadImageFromSource(url);
+                        drawImageCover(ctx, img, rect.x, rect.y, rect.w, rect.h);
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                }
+
+                ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+                return;
+            }
+
+            canvas.width = targetW;
+            canvas.height = totalSlots === 3 ? 1200 : 800;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
 
         function renderQr(containerId, url) {
@@ -1016,8 +1295,9 @@
             btn.textContent = 'Menyimpan...';
 
             try {
-                if (!activePhotoToken && rawCapturedBlobs[0]) {
-                    const { token } = await requestSegmentSession(rawCapturedBlobs[0], { skipAi: true });
+                const firstPhoto = rawCapturedBlobs.find(Boolean);
+                if (!activePhotoToken && firstPhoto) {
+                    const { token } = await requestSegmentSession(firstPhoto, { skipAi: true });
                     activePhotoToken = token;
                 }
 
@@ -1072,33 +1352,47 @@
         });
 
         (async () => {
-            const [catRes, frameRes, bgRes] = await Promise.all([
-                apiFetch(`${API_BASE}/categories`).catch(() => null),
-                apiFetch(`${API_BASE}/frames`).catch(() => null),
-                apiFetch(`${API_BASE}/backgrounds`).catch(() => null),
-            ]);
+            const grid = document.getElementById('framesGrid');
 
-            categoriesList = catRes && catRes.ok ? unwrapList(await catRes.json().catch(() => ({}))) : [];
-            framesList = frameRes && frameRes.ok ? unwrapList(await frameRes.json().catch(() => ({}))) : [];
-            const fetchedBgs = bgRes && bgRes.ok ? unwrapList(await bgRes.json().catch(() => ({}))) : [];
+            try {
+                const [catJson, frameJson, bgJson] = await Promise.all([
+                    fetchJsonWithTimeout(`${API_BASE}/categories`),
+                    fetchJsonWithTimeout(`${API_BASE}/frames`),
+                    fetchJsonWithTimeout(`${API_BASE}/backgrounds`),
+                ]);
 
-            backgroundsList = [
-                { id: null, name: 'Nonaktif / Asli', badge: 'Raw', isRaw: true },
-                ...fetchedBgs,
-            ];
+                categoriesList = catJson ? unwrapList(catJson) : [];
+                framesList = frameJson ? unwrapList(frameJson) : [];
+                const fetchedBgs = bgJson ? unwrapList(bgJson) : [];
 
-            if (fetchedBgs.length > 0) {
-                selectedBgId = getBackgroundId(fetchedBgs[0]);
+                backgroundsList = [
+                    { id: null, name: 'Nonaktif / Asli', badge: 'Raw', isRaw: true },
+                    ...fetchedBgs,
+                ];
+
+                if (fetchedBgs.length > 0) {
+                    selectedBgId = getBackgroundId(fetchedBgs[0]);
+                }
+
+                renderCategoryTabs();
+
+                if (!frameJson) {
+                    if (grid) {
+                        grid.innerHTML = '<div class="text-xs text-rose-600 col-span-full py-8 text-center bg-white rounded-2xl border border-rose-200">Gagal mengambil data frame dari server.</div>';
+                    }
+                } else if (framesList.length > 0) {
+                    selectFrame(getFrameId(framesList[0]));
+                } else {
+                    renderFrames();
+                }
+
+                renderVirtualBg();
+                syncAiPanelVisibility();
+            } catch (_) {
+                if (grid) {
+                    grid.innerHTML = '<div class="text-xs text-rose-600 col-span-full py-8 text-center bg-white rounded-2xl border border-rose-200">Terjadi kesalahan saat memuat frame.</div>';
+                }
             }
-
-            renderCategoryTabs();
-            if (framesList.length > 0) {
-                selectFrame(getFrameId(framesList[0]));
-            } else {
-                renderFrames();
-            }
-            renderVirtualBg();
-            syncAiPanelVisibility();
         })();
     </script>
 </body>

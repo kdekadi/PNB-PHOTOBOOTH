@@ -10,26 +10,9 @@
     @include('landingpage.partials.navbar')
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-bold text-[#0a1e5e]">Galeri Foto PNB Photobooth</h1>
-                <p class="text-sm text-slate-500">Koleksi hasil foto sesi yang diizinkan pengunjung untuk tampil di galeri.</p>
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-                <input id="filterFrame" type="number" min="1" placeholder="ID Frame"
-                    class="w-28 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#0a1e5e]/20">
-                <input id="filterBg" type="number" min="1" placeholder="ID Background"
-                    class="w-32 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#0a1e5e]/20">
-                <button id="btnFilterGallery" type="button"
-                    class="px-4 py-2 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 text-white text-xs font-bold cursor-pointer">
-                    Filter
-                </button>
-                <button id="btnResetGallery" type="button"
-                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
-                    Reset
-                </button>
-            </div>
+        <div>
+            <h1 class="text-2xl font-bold text-[#0a1e5e]">Galeri Foto PNB Photobooth</h1>
+            <p class="text-sm text-slate-500">Koleksi hasil foto sesi yang diizinkan pengunjung untuk tampil di galeri.</p>
         </div>
 
         <div id="galleryList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
@@ -112,11 +95,6 @@
                 per_page: '12',
             });
 
-            const fId = document.getElementById('filterFrame').value.trim();
-            const bId = document.getElementById('filterBg').value.trim();
-            if (fId) params.set('frame_id', fId);
-            if (bId) params.set('background_id', bId);
-
             const list = document.getElementById('galleryList');
             list.innerHTML = '<p class="col-span-full text-sm text-slate-400">Memuat galeri...</p>';
 
@@ -147,9 +125,9 @@
                         const card = document.createElement('article');
                         card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-2xs flex flex-col';
                         card.innerHTML = `
-                            <div class="w-full h-60 bg-slate-100 overflow-hidden flex items-center justify-center">
+                            <div class="w-full h-64 p-2.5 bg-slate-100 overflow-hidden flex items-center justify-center">
                                 ${imgSrc
-                                    ? `<img src="${escapeHtml(imgSrc)}" alt="Foto #${escapeHtml(id)}" class="w-full h-full object-cover">`
+                                    ? `<img src="${escapeHtml(imgSrc)}" alt="Foto #${escapeHtml(id)}" class="max-w-full max-h-full object-contain rounded-lg">`
                                     : `<span class="text-xs text-slate-400">Gambar tidak tersedia</span>`
                                 }
                             </div>
@@ -175,12 +153,6 @@
             }
         }
 
-        document.getElementById('btnFilterGallery').addEventListener('click', () => loadGallery(1));
-        document.getElementById('btnResetGallery').addEventListener('click', () => {
-            document.getElementById('filterFrame').value = '';
-            document.getElementById('filterBg').value = '';
-            loadGallery(1);
-        });
         document.getElementById('btnPrevGallery').addEventListener('click', () => loadGallery(page - 1));
         document.getElementById('btnNextGallery').addEventListener('click', () => loadGallery(page + 1));
 

@@ -3,91 +3,79 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\PhotoResult;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class PhotoResultController extends Controller
 {
-    // POST /api/photos/process
-    public function process(Request $request)
+    public function destroy($id): JsonResponse
     {
-        $data = $request->validate([
-            'photo'          => 'required|image|mimes:jpg,jpeg,png|max:5120',
-            'id_frame'       => 'nullable|exists:frames,id_frame',
-            'id_backgrounds' => 'nullable|exists:backgrounds,id_backgrounds',
-        ]);
+        $result = PhotoResult::query()
+            ->where('id', $id)
+            ->orWhere('id_photo_results', $id)
+            ->first();
 
-        $file = $request->file('photo');
-        $ext  = $file->extension();
-
-        // 1. Simpan foto asli sementara
-        $original = $file->store('originals', 'public');
-
-        // 2. Catat hasil foto (INSERT ke photo_results)
-        $idPhoto = DB::table('photo_results')->insertGetId([
-            'id_frame'       => $data['id_frame'] ?? null,
-            'id_backgrounds' => $data['id_backgrounds'] ?? null,
-            'storage_path'   => $original,
-            'created_at'     => now(),
-            'expires_at'     => now()->addDay(),
-        ], 'id_photo_result');
-
-        // 3. Catat pekerjaan AI (INSERT ke ai_jobs, status processing)
-        $idJob = DB::table('ai_jobs')->insertGetId([
-            'id_photo_result' => $idPhoto,
-            'task_type'       => 'segmentation',
-            'status'          => 'processing',
-            // 'provider'        => 'u2net',
-            'started_at'      => now(),
-        ], 'id_ai_jobs');
-
-        try {
-            // 4. Kirim foto ke layanan AI (Python)
-            $response = Http::timeout(120)
-                ->attach('file', Storage::disk('public')->get($original), 'photo.' . $ext)
-                ->post(config('services.ai.url') . '/segment');
-
-            if ($response->failed()) {
-                throw new \RuntimeException('Layanan AI gagal, status ' . $response->status());
-            }
-
-            // 5. Simpan gambar hasil
-            $resultPath = 'results/' . $idPhoto . '.png';
-            Storage::disk('public')->put($resultPath, $response->body());
-
-            // Hapus foto asli (privasi): hanya hasil yang disimpan
-            Storage::disk('public')->delete($original);
-
-            // 6. Perbarui photo_results dan ai_jobs
-            DB::table('photo_results')
-                ->where('id_photo_result', $idPhoto)
-                ->update(['storage_path' => $resultPath]);
-
-            DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
-                'status'       => 'completed',
-                'result'       => json_encode([
-                    'file'            => $resultPath,
-                    'process_seconds' => $response->header('X-Process-Time'),
-                ]),
-                'completed_at' => now(),
-            ]);
-
+        if (! $result) {
             return response()->json([
-                'message'         => 'Foto berhasil diproses',
-                'id_photo_result' => $idPhoto,
-                'id_ai_jobs'      => $idJob,
-                'url'             => Storage::disk('public')->url($resultPath),
-            ], 201);
-        } catch (\Throwable $e) {
-            DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
-                'status'        => 'failed',
-                'error_message' => $e->getMessage(),
-                'completed_at'  => now(),
-            ]);
-
-            return response()->json(['message' => 'Pemrosesan AI gagal'], 502);
+                'message' => 'Data hasil foto tidak ditemukan.',
+            ], 404);
         }
+
+        // Ambil path file lokal jika tersedia di kolom umum
+        $localPath = $result->storage_path
+            ?? $result->file_path
+            ?? $result->image_path
+            ?? null;
+
+        $gdriveFileId = $result->gdrive_file_id ?? null;
+
+        // 1. Hapus file di Google Drive jika ada gdrive_file_id
+        if (! empty($gdriveFileId)) {
+            try {
+                // Sesuaikan dengan service/client Google Drive kamu jika sudah ada
+                if (class_exists(\App\Services\GoogleDriveService::class)) {
+                    app(\App\Services\GoogleDriveService::class)->deleteFile($gdriveFileId);
+                } elseif (Storage::disk('google')->exists($gdriveFileId)) {
+                    Storage::disk('google')->delete($gdriveFileId);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menghapus file di Google Drive saat hapus photo_result', [
+                    'photo_result_id' => $result->getKey(),
+                    'gdrive_file_id' => $gdriveFileId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // 2. Hapus file lokal/storage jika path-nya ada
+        if (! empty($localPath)) {
+            $cleanPath = ltrim(preg_replace('#^/?(storage/|public/)#', '', (string) $localPath), '/');
+            foreach (['public', 'local'] as $disk) {
+                try {
+                    if (Storage::disk($disk)->exists($cleanPath)) {
+                        Storage::disk($disk)->delete($cleanPath);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal menghapus file lokal photo_result', [
+                        'disk' => $disk,
+                        'path' => $cleanPath,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        // 3. Hapus record database di dalam transaksi
+        DB::transaction(function () use ($result) {
+            $result->delete();
+        });
+
+        return response()->json([
+            'message' => 'Data hasil foto berhasil dihapus.',
+            'deleted_id' => $result->getKey(),
+        ], 200);
     }
 }

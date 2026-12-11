@@ -11,13 +11,17 @@
         <!-- Login Card -->
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-7 py-8">
             <!-- Logo & Heading -->
-            <div class="text-center mb-6">
-                <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-blue-950 font-extrabold text-xs tracking-tight">
-                    PNB
-                </div>
-                <div class="text-[10px] font-bold tracking-wider uppercase text-blue-900 mb-2">
+            <div class="text-center justify-center mb-6">
+                <img
+                    src="{{ asset('images/logo-pnb-photobooth.png') }}"
+                    alt="PNB Photobooth"
+                    width="90"
+                    height="90"
+                    class="mx-auto block mb-3"
+                >
+                {{-- <div class="text-[10px] font-bold tracking-wider uppercase text-blue-900 mb-2">
                     Politeknik Negeri Bali
-                </div>
+                </div> --}}
                 <h1 class="text-xl font-bold text-slate-900">Masuk ke Dashboard Admin</h1>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                     Kelola frame, background virtual, dan hasil<br>foto booth

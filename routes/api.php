@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BackgroundController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FrameController;
 use App\Http\Controllers\Api\PhotoController;
+use App\Http\Controllers\Api\PhotoResultController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\GalleryController;
 
@@ -61,6 +62,8 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::post('/backgrounds', [BackgroundController::class, 'store']);
     Route::match(['put', 'patch'], '/backgrounds/{id}', [BackgroundController::class, 'update']);
     Route::delete('/backgrounds/{id}', [BackgroundController::class, 'destroy']);
+
+    Route::delete('/photo-results/{id}', [PhotoResultController::class, 'destroy']);
 });
 
 
