@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\ManagesCatalogAssets;
 use App\Http\Controllers\Controller;
+use App\Support\CatalogCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -15,21 +16,25 @@ class BackgroundController extends Controller
     // GET /api/backgrounds?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)
     {
-        $query = DB::table('backgrounds')
-            ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
-            ->where('backgrounds.is_active', true)
-            ->select(
-                'backgrounds.id_backgrounds',
-                'backgrounds.name',
-                'backgrounds.storage_path',
-                'backgrounds.id_categories',
-                'categories.name as category_name'
-            );
+        $rows = CatalogCache::rememberRows(CatalogCache::BACKGROUNDS_PUBLIC, function () {
+            return DB::table('backgrounds')
+                ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
+                ->where('backgrounds.is_active', true)
+                ->select(
+                    'backgrounds.id_backgrounds',
+                    'backgrounds.name',
+                    'backgrounds.storage_path',
+                    'backgrounds.id_categories',
+                    'categories.name as category_name'
+                )
+                ->orderBy('backgrounds.id_backgrounds')
+                ->get();
+        });
 
-        $this->applyCatalogFilters($query, $request, 'backgrounds');
+        $filtered = $this->filterCatalogRows($rows, $request);
 
         return response()->json([
-            'data' => $this->withImageUrlCollection($query->orderBy('backgrounds.id_backgrounds')->get()),
+            'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
 
@@ -61,17 +66,21 @@ class BackgroundController extends Controller
     // GET /api/admin/backgrounds?search=&category= (Admin: semua data aktif & nonaktif)
     public function indexAdmin(Request $request)
     {
-        $query = DB::table('backgrounds')
-            ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
-            ->select(
-                'backgrounds.*',
-                'categories.name as category_name'
-            );
+        $rows = CatalogCache::rememberRows(CatalogCache::BACKGROUNDS_ADMIN, function () {
+            return DB::table('backgrounds')
+                ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
+                ->select(
+                    'backgrounds.*',
+                    'categories.name as category_name'
+                )
+                ->orderBy('backgrounds.id_backgrounds')
+                ->get();
+        });
 
-        $this->applyCatalogFilters($query, $request, 'backgrounds');
+        $filtered = $this->filterCatalogRows($rows, $request);
 
         return response()->json([
-            'data' => $this->withImageUrlCollection($query->orderBy('backgrounds.id_backgrounds')->get()),
+            'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
 
@@ -144,6 +153,8 @@ class BackgroundController extends Controller
             ->where('backgrounds.id_backgrounds', $id)
             ->select('backgrounds.*', 'categories.name as category_name')
             ->first();
+
+        CatalogCache::forgetBackgrounds();
 
         return response()->json([
             'message' => 'Background dibuat',
@@ -228,6 +239,8 @@ class BackgroundController extends Controller
             ->select('backgrounds.*', 'categories.name as category_name')
             ->first();
 
+        CatalogCache::forgetBackgrounds();
+
         return response()->json([
             'message' => 'Background diubah',
             'data'    => $this->withImageUrl($updated),
@@ -259,6 +272,7 @@ class BackgroundController extends Controller
 
         DB::table('backgrounds')->where('id_backgrounds', $id)->delete();
         $this->deletePublicFileIfLocal($background->storage_path);
+        CatalogCache::forgetBackgrounds();
 
         return response()->json(['message' => 'Background dihapus']);
     }
@@ -266,20 +280,22 @@ class BackgroundController extends Controller
     // GET /api/admin/backgrounds/popular
     public function popular()
     {
-        $backgrounds = DB::table('backgrounds')
-            ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
-            ->leftJoin('photo_results', 'backgrounds.id_backgrounds', '=', 'photo_results.id_backgrounds')
-            ->where('backgrounds.is_active', true)
-            ->select(
-                'backgrounds.id_backgrounds',
-                'backgrounds.name',
-                'categories.name as category_name',
-                DB::raw('COUNT(photo_results.id_photo_results) as total_used')
-            )
-            ->groupBy('backgrounds.id_backgrounds', 'backgrounds.name', 'categories.name')
-            ->orderByDesc('total_used')
-            ->limit(5)
-            ->get();
+        $backgrounds = CatalogCache::rememberRows(CatalogCache::BACKGROUNDS_POPULAR, function () {
+            return DB::table('backgrounds')
+                ->leftJoin('categories', 'backgrounds.id_categories', '=', 'categories.id_categories')
+                ->leftJoin('photo_results', 'backgrounds.id_backgrounds', '=', 'photo_results.id_backgrounds')
+                ->where('backgrounds.is_active', true)
+                ->select(
+                    'backgrounds.id_backgrounds',
+                    'backgrounds.name',
+                    'categories.name as category_name',
+                    DB::raw('COUNT(photo_results.id_photo_results) as total_used')
+                )
+                ->groupBy('backgrounds.id_backgrounds', 'backgrounds.name', 'categories.name')
+                ->orderByDesc('total_used')
+                ->limit(5)
+                ->get();
+        });
 
         return response()->json(['data' => $backgrounds]);
     }

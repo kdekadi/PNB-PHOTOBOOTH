@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\CatalogCache;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,20 +41,19 @@ class PhotoController extends Controller
     // Menerima foto orang, membalas PNG tanpa latar + token. Foto asli tidak disimpan.
     public function segment(Request $request)
     {
-        $data = $request->validate([
-            'photo'          => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:8192'],
-            // Pengunjung hanya boleh memilih frame/background yang aktif
+        $data =$request->validate([
+            'photo'          => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             'id_frames'      => ['nullable', Rule::exists('frames', 'id_frames')->where('is_active', true)],
             'id_backgrounds' => ['nullable', Rule::exists('backgrounds', 'id_backgrounds')->where('is_active', true)],
+            'skip_ai'        => ['nullable', 'boolean'],
         ]);
 
-        $token = Str::random(48);
-        $now = now();
-        $expiresAt = $now->copy()->addHours(24);
+        $skipAi =$request->boolean('skip_ai', false);
+        $token = Str::random(48);$now = now();
+        $expiresAt =$now->copy()->addHours(24);
 
-        // Tiga INSERT berpasangan: gagal satu, batal semua
-        [$idPhotoResult, $idJob] = DB::transaction(function () use ($data, $token, $now, $expiresAt) {
-            $idPhotoResult = DB::table('photo_results')->insertGetId([
+        // INSERT berpasangan: gagal satu, batal semua
+        [$idPhotoResult,$idJob] = DB::transaction(function () use ($data,$token, $now,$expiresAt, $skipAi) {$idPhotoResult = DB::table('photo_results')->insertGetId([
                 'id_frames'      => $data['id_frames'] ?? null,
                 'id_backgrounds' => $data['id_backgrounds'] ?? null,
                 'created_at'     => $now,
@@ -67,16 +67,27 @@ class PhotoController extends Controller
                 'download_count'   => 0,
             ]);
 
-            $idJob = DB::table('ai_jobs')->insertGetId([
-                'id_photo_results' => $idPhotoResult,
-                'task_type'        => 'segmentation',
-                'status'           => 'processing',
-                'provider'         => 'u2net',
-                'started_at'       => $now,
-            ], 'id_ai_jobs');
+            $idJob = null;
+            if (! $skipAi) {$idJob = DB::table('ai_jobs')->insertGetId([
+                    'id_photo_results' => $idPhotoResult,
+                    'task_type'        => 'segmentation',
+                    'status'           => 'processing',
+                    'provider'         => 'u2net',
+                    'started_at'       => $now,
+                ], 'id_ai_jobs');
+            }
 
-            return [$idPhotoResult, $idJob];
+            return [$idPhotoResult,$idJob];
         });
+
+        $file =$request->file('photo');
+
+        // Mode tanpa AI (hanya inisialisasi token sesi untuk /final)
+        if ($skipAi) {
+            return response(file_get_contents($file->getRealPath()), 200) ->header('Content-Type',$file->getMimeType() ?: 'image/png')
+                ->header('X-Photo-Token', $token)
+                ->header('X-Photo-Result-Id', (string) $idPhotoResult);
+        }
 
         $aiUrl = config('services.ai.url');
         if (empty($aiUrl)) {
@@ -86,17 +97,17 @@ class PhotoController extends Controller
                 'completed_at'  => now(),
             ]);
 
-            return response()->json(['message' => 'Layanan AI belum dikonfigurasi'], 502);
+            return response()->json([
+                'message' => 'Layanan AI belum dikonfigurasi (cek AI_SERVICE_URL di .env)',
+            ], 502);
         }
 
         try {
-            $file = $request->file('photo');
-
             $response = Http::timeout(120)
                 ->attach(
                     'file',
                     file_get_contents($file->getRealPath()),
-                    'photo.' . $file->extension()
+                    'photo.' . ($file->extension() ?: 'png')
                 )
                 ->post(rtrim($aiUrl, '/') . '/segment');
 
@@ -104,12 +115,12 @@ class PhotoController extends Controller
                 throw new \RuntimeException('Layanan AI gagal, status ' . $response->status());
             }
 
-            $processSeconds = $response->header('X-Process-Time');
+            $processSeconds =$response->header('X-Process-Time');
 
             DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
                 'status'       => 'completed',
                 'result'       => json_encode([
-                    'process_seconds' => $processSeconds !== '' ? $processSeconds : null,
+                    'process_seconds' => $processSeconds !== '' ?$processSeconds : null,
                 ]),
                 'completed_at' => now(),
             ]);
@@ -126,13 +137,14 @@ class PhotoController extends Controller
                 'completed_at'  => now(),
             ]);
 
-            return response()->json(['message' => 'Pemrosesan AI gagal'], 502);
+            return response()->json([
+                'message' => 'Pemrosesan AI gagal: ' . $e->getMessage(),
+            ], 502);
         }
     }
 
     // POST /api/photos/{token}/final (publik, hanya pemegang token)
-    // Menerima gambar gabungan akhir. Disimpan di disk PRIVAT + backup Google Drive + opsional galeri.
-    public function final(Request $request, string $token)
+    public function final(Request $request, string$token)
     {
         $request->validate([
             'photo'            => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:8192'],
@@ -153,93 +165,80 @@ class PhotoController extends Controller
             return response()->json(['message' => 'Hasil sudah pernah diunggah'], 409);
         }
 
-        $file = $request->file('photo');
-        $ext = $file->extension() ?: 'png';
-        $filename = Str::random(40) . '.' . $ext;
-        $path = $file->storeAs('results', $filename, 'local');
+        $file =$request->file('photo');
+        $ext =$file->extension() ?: 'png';
+        $filename = Str::random(40) . '.' .$ext;
+        $path = $file->storeAs('results',$filename, 'local');
 
         $driveFileId = null;
         $gdriveWebUrl = null;
 
-        // Susun folder tanggal + nama file kaya kata kunci untuk pencarian di Google Drive
-        $frameName = $row->id_frames
+        $frameName =$row->id_frames
             ? DB::table('frames')->where('id_frames', $row->id_frames)->value('name')
             : null;
-        $bgName = $row->id_backgrounds
+        $bgName =$row->id_backgrounds
             ? DB::table('backgrounds')->where('id_backgrounds', $row->id_backgrounds)->value('name')
             : null;
 
         $dt = $row->created_at ? Carbon::parse($row->created_at) : now();
-        $folderPath = $dt->format('Y/m/d');
+        $folderPath =$dt->format('Y/m/d');
         $frameSlug = Str::slug($frameName ?? 'no-frame');
         $bgSlug = Str::slug($bgName ?? 'no-bg');
         $driveFileName = sprintf(
             '%s_id%d_%s_%s.%s',
             $dt->format('Ymd_His'),
-            $row->id_photo_results,
-            $frameSlug,
-            $bgSlug,
-            $ext
+            $row->id_photo_results,$frameSlug,
+            $bgSlug,$ext
         );
         $remotePath = "{$folderPath}/{$driveFileName}";
 
         try {
-            $stream = Storage::disk('local')->readStream($path);
-            $uploaded = false;
+            $stream = Storage::disk('local')->readStream($path);$uploaded = false;
 
-            if ($stream !== null) {
-                $uploaded = Storage::disk('google')->put($remotePath, $stream);
+            if ($stream !== null) {$uploaded = Storage::disk('google')->put($remotePath,$stream);
                 if (is_resource($stream)) {
                     fclose($stream);
                 }
             }
 
             if ($uploaded) {
-                $driveFileId = $remotePath;
+                $driveFileId =$remotePath;
 
-                // Atur izin viewer per file bila adapter/service mengekspos Google Drive service
                 try {
                     $adapter = Storage::disk('google')->getAdapter();
                     if (method_exists($adapter, 'getService')) {
-                        $service = $adapter->getService();
+                        $service =$adapter->getService();
                         $fileId = method_exists($adapter, 'getFileId')
                             ? $adapter->getFileId($remotePath)
                             : null;
 
                         if ($fileId) {
-                            $driveFileId = $fileId;
-                            $permission = new \Google\Service\Drive\Permission([
-                                'type' => 'anyone',
-                                'role' => 'reader',
-                            ]);
-                            $service->permissions->create($fileId, $permission);
+                            $driveFileId =$fileId;
+                            $permission = new \Google\Service\Drive\Permission([ 'type' => 'anyone', 'role' => 'reader', ]);$service->permissions->create($fileId,$permission);
 
                             $meta = $service->files->get($fileId, ['fields' => 'webViewLink']);
-                            $gdriveWebUrl = $meta->getWebViewLink();
+                            $gdriveWebUrl =$meta->getWebViewLink();
                         }
                     }
                 } catch (\Throwable $permError) {
-                    // Fallback URL bila permission/metadata tidak tersedia di adapter
+                    // Fallback URL
                 }
 
                 if (! $gdriveWebUrl) {
                     try {
                         $gdriveWebUrl = Storage::disk('google')->url($remotePath);
-                    } catch (\Throwable $urlError) {
-                        $folderId = config('filesystems.disks.google.folder');
-                        $gdriveWebUrl = $folderId
+                    } catch (\Throwable $urlError) {$folderId = config('filesystems.disks.google.folder');
+                        $gdriveWebUrl =$folderId
                             ? "https://drive.google.com/drive/folders/{$folderId}"
                             : null;
                     }
                 }
             }
-        } catch (\Throwable $driveError) {
-            // Jika upload ke Google Drive gagal, penyimpanan lokal tetap jalan agar sesi tidak gagal
-            $driveFileId = null;
+        } catch (\Throwable $driveError) {$driveFileId = null;
             $gdriveWebUrl = null;
         }
 
-        $isGalleryPublic = $request->boolean('share_to_gallery', false);
+        $isGalleryPublic =$request->boolean('share_to_gallery', false);
 
         DB::table('photo_results')
             ->where('id_photo_results', $row->id_photo_results)
@@ -249,6 +248,10 @@ class PhotoController extends Controller
                 'gdrive_web_url'    => $gdriveWebUrl,
                 'is_gallery_public' => $isGalleryPublic,
             ]);
+
+        if ($isGalleryPublic) {
+            CatalogCache::forgetGallery();
+        }
 
         return response()->json([
             'message'           => 'Hasil tersimpan',

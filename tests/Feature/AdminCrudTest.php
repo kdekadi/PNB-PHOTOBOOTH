@@ -295,11 +295,27 @@ class AdminCrudTest extends TestCase
 
     public function test_admin_dashboard_view_renders_crud_controls(): void
     {
-        $this->get('/api/admin/dashboard')
+        $this->get('/admin/login')->assertOk()->assertSee('login-form', false);
+        $this->get('/admin/dashboard')->assertOk()->assertSee('Ringkasan Studio', false);
+        $this->get('/api/admin/dashboard')->assertOk()->assertSee('Ringkasan Studio', false);
+
+        $this->get('/admin/frames')
             ->assertOk()
-            ->assertSee('field-type', false)
             ->assertSee('field-layout', false)
             ->assertSee('field-image', false)
             ->assertSee('image-preview-wrap', false);
+
+        $this->get('/admin/backgrounds')
+            ->assertOk()
+            ->assertSee('field-image', false)
+            ->assertSee('image-preview-wrap', false);
+
+        $this->get('/admin/categories')
+            ->assertOk()
+            ->assertSee('field-type', false)
+            ->assertSee('category-form', false);
+
+        $this->get('/admin/gallery')->assertOk()->assertSee('gallery-grid', false);
+        $this->get('/admin/qr')->assertOk()->assertSee('qr-token-input', false);
     }
 }

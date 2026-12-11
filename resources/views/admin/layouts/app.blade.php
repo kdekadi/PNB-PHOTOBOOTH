@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'Admin') - PNB Photobooth</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-900/30 hidden lg:hidden"></div>
+
+    <div class="min-h-screen flex">
+        <!-- Sidebar -->
+        <aside id="admin-sidebar"
+            class="fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-slate-200 flex flex-col justify-between transform -translate-x-full transition-transform duration-200 ease-out lg:static lg:translate-x-0 shrink-0">
+            <div class="flex flex-col flex-1 min-h-0">
+                <!-- Brand -->
+                <div class="h-14 px-5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zm9 3a3 3 0 100 6 3 3 0 000-6z"/>
+                            </svg>
+                        </span>
+                        <span class="font-semibold text-sm text-slate-900 tracking-tight truncate">PNB Photobooth</span>
+                    </a>
+
+                    <button type="button" id="btn-close-sidebar" class="lg:hidden p-1 rounded-md text-slate-400 hover:text-slate-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="p-3 space-y-1 overflow-y-auto flex-1 text-sm">
+                    @php
+                        $navItems = [
+                            ['route' => 'admin.dashboard', 'label' => 'Ringkasan', 'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'],
+                            ['route' => 'admin.frames', 'label' => 'Frame', 'icon' => 'M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm3 3v8h10V8H7z'],
+                            ['route' => 'admin.backgrounds', 'label' => 'Background', 'icon' => 'M3 16l5-5 4 4 3-3 6 6M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z'],
+                            ['route' => 'admin.categories', 'label' => 'Kategori', 'icon' => 'M7 7h10M7 12h10m-7 5h7M5 5h14v14H5V5z'],
+                            ['route' => 'admin.gallery', 'label' => 'Hasil Foto', 'icon' => 'M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zm9 3a3 3 0 100 6 3 3 0 000-6z'],
+                            ['route' => 'admin.qr', 'label' => 'Unduhan QR', 'icon' => 'M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 4h3m4 0h0m-4-4v3m0 4v0'],
+                        ];
+                    @endphp
+
+                    @foreach ($navItems as $item)
+                        @php $active = request()->routeIs($item['route']); @endphp
+                        <a href="{{ route($item['route']) }}"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition {{ $active ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                            <svg class="w-4 h-4 shrink-0 {{ $active ? 'text-blue-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}"/>
+                            </svg>
+                            <span>{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-3 border-t border-slate-100 shrink-0">
+                <button type="button" id="btn-logout"
+                    class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50/70 transition cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"/>
+                    </svg>
+                    <span>Keluar</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Topbar -->
+            <header class="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" id="btn-open-sidebar"
+                        class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                    <span class="text-xs font-medium text-slate-400 hidden sm:inline">Admin Studio</span>
+                </div>
+
+                <div class="flex items-center gap-4 shrink-0">
+                    <a href="{{ url('/') }}" target="_blank"
+                        class="text-xs font-medium text-slate-500 hover:text-blue-600 transition">
+                        Web Photobooth ↗
+                    </a>
+
+                    <div class="flex items-center gap-2.5 pl-4 border-l border-slate-200">
+                        <div class="text-right hidden sm:block leading-tight">
+                            <div id="admin-name" class="text-xs font-medium text-slate-900">Memuat...</div>
+                            <div id="admin-email" class="text-[11px] text-slate-400">Admin</div>
+                        </div>
+                        <div id="admin-avatar" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center">
+                            AD
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <main class="p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto flex-1">
+                <!-- Notification -->
+                <div id="notif-box" class="hidden px-4 py-3 rounded-xl text-sm border flex items-center justify-between gap-3">
+                    <span id="notif-text"></span>
+                    <button type="button" id="notif-close" class="text-current opacity-60 hover:opacity-100 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Page Header -->
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-xl font-semibold tracking-tight text-slate-900">@yield('page-title', 'Dashboard')</h1>
+                        <p class="text-sm text-slate-500 mt-0.5">@yield('page-subtitle', '')</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        @yield('page-actions')
+                    </div>
+                </div>
+
+                @yield('content')
+            </main>
+        </div>
+    </div>
+
+    <!-- Image Lightbox Modal -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-4">
+        <div class="bg-white rounded-xl shadow-lg max-w-xl w-full overflow-hidden border border-slate-200">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <div id="lightbox-title" class="font-medium text-sm text-slate-900 truncate">Pratinjau</div>
+                    <div id="lightbox-subtitle" class="text-xs font-mono text-slate-400 truncate"></div>
+                </div>
+                <button type="button" id="lightbox-close" class="p-1 rounded-md text-slate-400 hover:text-slate-700 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-50 flex items-center justify-center max-h-[70vh] overflow-auto">
+                <img id="lightbox-img" src="" alt="Pratinjau" class="max-h-[60vh] max-w-full rounded-lg border border-slate-200 bg-white object-contain">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.AdminStudio = (() => {
+            const API_BASE = @json(url('/api'));
+            const STORAGE_BASE = @json(url('/storage'));
+            const LOGIN_URL = @json(route('admin.login'));
+            const TOKEN_KEY = 'pnb_admin_token';
+            const EXPIRES_KEY = 'pnb_admin_expires_at';
+
+            const token = localStorage.getItem(TOKEN_KEY);
+            if (!token) {
+                window.location.href = LOGIN_URL;
+            }
+
+            const ENDPOINTS = {
+                categories: `${API_BASE}/admin/categories`,
+                frames: `${API_BASE}/admin/frames`,
+                backgrounds: `${API_BASE}/admin/backgrounds`,
+                gallery: `${API_BASE}/gallery`,
+                me: `${API_BASE}/admin/me`,
+                logout: `${API_BASE}/admin/logout`,
+            };
+
+            const notifBox = document.getElementById('notif-box');
+            const notifText = document.getElementById('notif-text');
+            const notifClose = document.getElementById('notif-close');
+
+            function clearAuth() {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(EXPIRES_KEY);
+            }
+
+            function showNotif(message, isError = false) {
+                notifText.textContent = message;
+                notifBox.className = `px-4 py-3 rounded-xl text-sm border flex items-center justify-between gap-3 ${
+                    isError
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`;
+                notifBox.classList.remove('hidden');
+            }
+
+            function hideNotif() {
+                notifBox.classList.add('hidden');
+            }
+
+            notifClose.addEventListener('click', hideNotif);
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function unwrapList(json) {
+                if (Array.isArray(json)) return json;
+                if (Array.isArray(json?.data)) return json.data;
+                return [];
+            }
+
+            function resolveAssetImage(item) {
+                if (!item) return null;
+                const raw = item.image_url || item.url || item.image_path || item.storage_path || item.image || null;
+                if (!raw) return null;
+                if (/^https?:\/\//i.test(raw)) return raw;
+                return `${STORAGE_BASE}/${String(raw).replace(/^\/?(storage\/)?/, '')}`;
+            }
+
+            async function apiFetch(url, options = {}) {
+                const headers = {
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                    ...(options.headers || {}),
+                };
+
+                const res = await fetch(url, { ...options, headers });
+                if (res.status === 401) {
+                    clearAuth();
+                    window.location.href = LOGIN_URL;
+                    return null;
+                }
+                return res;
+            }
+
+            async function loadAdminProfile() {
+                const res = await apiFetch(ENDPOINTS.me);
+                if (!res || !res.ok) return;
+                const json = await res.json().catch(() => ({}));
+                const admin = json.data || {};
+                const name = admin.name || 'Admin';
+                const email = admin.email || 'Operator PNB';
+
+                document.getElementById('admin-name').textContent = name;
+                document.getElementById('admin-email').textContent = email;
+                document.getElementById('admin-avatar').textContent = name
+                    .split(' ')
+                    .filter(Boolean)
+                    .map((s) => s[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase() || 'AD';
+            }
+
+            const lightboxModal = document.getElementById('lightbox-modal');
+            const lightboxImg = document.getElementById('lightbox-img');
+            const lightboxTitle = document.getElementById('lightbox-title');
+            const lightboxSubtitle = document.getElementById('lightbox-subtitle');
+
+            function openLightbox(src, title = 'Pratinjau', subtitle = '') {
+                if (!src) return;
+                lightboxImg.src = src;
+                lightboxTitle.textContent = title;
+                lightboxSubtitle.textContent = subtitle;
+                lightboxModal.classList.remove('hidden');
+                lightboxModal.classList.add('flex');
+            }
+
+            function closeLightbox() {
+                lightboxModal.classList.add('hidden');
+                lightboxModal.classList.remove('flex');
+                lightboxImg.src = '';
+            }
+
+            document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+            lightboxModal.addEventListener('click', (e) => {
+                if (e.target === lightboxModal) closeLightbox();
+            });
+
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+
+            function openSidebar() {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            }
+
+            function closeSidebar() {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+
+            document.getElementById('btn-open-sidebar').addEventListener('click', openSidebar);
+            document.getElementById('btn-close-sidebar').addEventListener('click', closeSidebar);
+            backdrop.addEventListener('click', closeSidebar);
+
+            document.getElementById('btn-logout').addEventListener('click', async () => {
+                await apiFetch(ENDPOINTS.logout, { method: 'POST' }).catch(() => {});
+                clearAuth();
+                window.location.href = LOGIN_URL;
+            });
+
+            loadAdminProfile();
+
+            return {
+                API_BASE,
+                STORAGE_BASE,
+                ENDPOINTS,
+                apiFetch,
+                showNotif,
+                hideNotif,
+                escapeHtml,
+                unwrapList,
+                resolveAssetImage,
+                openLightbox,
+            };
+        })();
+    </script>
+
+    @stack('scripts')
+</body>
+</html>

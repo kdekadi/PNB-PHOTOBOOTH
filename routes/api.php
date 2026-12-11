@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\GalleryController;
 
 
-Route::prefix('admin')->name('admin.')->group(function () {
-    Route::view('/login', 'admin.login')->name('login');
-    Route::view('/dashboard', 'admin.dashboard')->name('dashboard');
+
+Route::prefix('admin')->group(function () {
+    Route::view('/login', 'admin.login');
+    Route::view('/dashboard', 'admin.dashboard');
 });
 
 

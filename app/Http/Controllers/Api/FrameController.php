@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\ManagesCatalogAssets;
 use App\Http\Controllers\Controller;
+use App\Support\CatalogCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -17,22 +18,26 @@ class FrameController extends Controller
     // GET /api/frames?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)
     {
-        $query = DB::table('frames')
-            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
-            ->where('frames.is_active', true)
-            ->select(
-                'frames.id_frames',
-                'frames.name',
-                'frames.storage_path',
-                'frames.layout',
-                'frames.id_categories',
-                'categories.name as category_name'
-            );
+        $rows = CatalogCache::rememberRows(CatalogCache::FRAMES_PUBLIC, function () {
+            return DB::table('frames')
+                ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+                ->where('frames.is_active', true)
+                ->select(
+                    'frames.id_frames',
+                    'frames.name',
+                    'frames.storage_path',
+                    'frames.layout',
+                    'frames.id_categories',
+                    'categories.name as category_name'
+                )
+                ->orderBy('frames.id_frames')
+                ->get();
+        });
 
-        $this->applyCatalogFilters($query, $request, 'frames');
+        $filtered = $this->filterCatalogRows($rows, $request);
 
         return response()->json([
-            'data' => $this->withImageUrlCollection($query->orderBy('frames.id_frames')->get()),
+            'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
 
@@ -65,17 +70,21 @@ class FrameController extends Controller
     // GET /api/admin/frames?search=&category= (Admin: semua data aktif & nonaktif)
     public function indexAdmin(Request $request)
     {
-        $query = DB::table('frames')
-            ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
-            ->select(
-                'frames.*',
-                'categories.name as category_name'
-            );
+        $rows = CatalogCache::rememberRows(CatalogCache::FRAMES_ADMIN, function () {
+            return DB::table('frames')
+                ->leftJoin('categories', 'frames.id_categories', '=', 'categories.id_categories')
+                ->select(
+                    'frames.*',
+                    'categories.name as category_name'
+                )
+                ->orderBy('frames.id_frames')
+                ->get();
+        });
 
-        $this->applyCatalogFilters($query, $request, 'frames');
+        $filtered = $this->filterCatalogRows($rows, $request);
 
         return response()->json([
-            'data' => $this->withImageUrlCollection($query->orderBy('frames.id_frames')->get()),
+            'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
 
@@ -150,6 +159,8 @@ class FrameController extends Controller
             ->where('frames.id_frames', $id)
             ->select('frames.*', 'categories.name as category_name')
             ->first();
+
+        CatalogCache::forgetFrames();
 
         return response()->json([
             'message' => 'Frame dibuat',
@@ -239,6 +250,8 @@ class FrameController extends Controller
             ->select('frames.*', 'categories.name as category_name')
             ->first();
 
+        CatalogCache::forgetFrames();
+
         return response()->json([
             'message' => 'Frame diubah',
             'data'    => $this->withImageUrl($updated),
@@ -270,6 +283,7 @@ class FrameController extends Controller
 
         DB::table('frames')->where('id_frames', $id)->delete();
         $this->deletePublicFileIfLocal($frame->storage_path);
+        CatalogCache::forgetFrames();
 
         return response()->json(['message' => 'Frame dihapus']);
     }

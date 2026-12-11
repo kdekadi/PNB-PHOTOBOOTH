@@ -29,16 +29,33 @@ trait ManagesCatalogAssets
         return $query->exists();
     }
 
-    private function applyCatalogFilters($query, Request $request, string $table): void
+    private function filterCatalogRows($rows, Request $request)
     {
-        if ($request->filled('search')) {
-            $term = '%' . mb_strtolower((string) $request->input('search'), 'UTF-8') . '%';
-            $query->whereRaw("LOWER({$table}.name) LIKE ?", [$term]);
+        $search = $request->filled('search')
+            ? mb_strtolower((string) $request->input('search'), 'UTF-8')
+            : null;
+        $category = $request->filled('category')
+            ? (string) $request->input('category')
+            : null;
+
+        if ($search === null && $category === null) {
+            return $rows->values();
         }
 
-        if ($request->filled('category')) {
-            $query->where("{$table}.id_categories", $request->input('category'));
-        }
+        return $rows->filter(function ($item) use ($search, $category) {
+            if ($search !== null) {
+                $name = mb_strtolower((string) ($item->name ?? ''), 'UTF-8');
+                if (! str_contains($name, $search)) {
+                    return false;
+                }
+            }
+
+            if ($category !== null && (string) ($item->id_categories ?? '') !== $category) {
+                return false;
+            }
+
+            return true;
+        })->values();
     }
 
     private function resolveImageUrl(?string $storagePath): ?string

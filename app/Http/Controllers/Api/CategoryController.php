@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\CatalogCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -33,20 +34,25 @@ class CategoryController extends Controller
     // Publik: daftar kategori (opsional filter ?type=frame|background)
     public function index(Request $request)
     {
-        $query = DB::table('categories')
-            ->select('id_categories', 'name', 'type');
+        $rows = CatalogCache::rememberRows(CatalogCache::CATEGORIES_ALL, function () {
+            return DB::table('categories')
+                ->select('id_categories', 'name', 'type')
+                ->orderBy('name')
+                ->get();
+        });
 
         if ($request->filled('type')) {
-            $query->where('type', (string) $request->input('type'));
+            $type = (string) $request->input('type');
+            $rows = $rows->filter(fn ($item) => (string) ($item->type ?? '') === $type);
         }
 
         if ($request->filled('search')) {
-            $term = '%' . mb_strtolower((string) $request->input('search'), 'UTF-8') . '%';
-            $query->whereRaw('LOWER(name) LIKE ?', [$term]);
+            $term = mb_strtolower((string) $request->input('search'), 'UTF-8');
+            $rows = $rows->filter(fn ($item) => str_contains(mb_strtolower((string) ($item->name ?? ''), 'UTF-8'), $term));
         }
 
         return response()->json([
-            'data' => $query->orderBy('name')->get(),
+            'data' => $rows->values(),
         ]);
     }
 
@@ -90,6 +96,8 @@ class CategoryController extends Controller
             'name' => $cleanName,
             'type' => $validated['type'],
         ], 'id_categories');
+
+        CatalogCache::forgetCategories();
 
         return response()->json([
             'message' => 'Kategori dibuat',
@@ -149,6 +157,7 @@ class CategoryController extends Controller
 
         if ($updateData !== []) {
             DB::table('categories')->where('id_categories', $catId)->update($updateData);
+            CatalogCache::forgetCategories();
         }
 
         return response()->json([
@@ -179,6 +188,7 @@ class CategoryController extends Controller
         }
 
         DB::table('categories')->where('id_categories', $catId)->delete();
+        CatalogCache::forgetCategories();
 
         return response()->json(['message' => 'Kategori berhasil dihapus.']);
     }
