@@ -27,12 +27,13 @@
             @if ($isFrame)
                 <select id="filter-layout"
                     class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white">
-                    <option value="">Semua Layout</option>
+                    {{-- <option value="">Semua Layout</option> --}}
                     <option value="single">Single</option>
                     <option value="strip_2">Strip 2</option>
                     <option value="strip_3">Strip 3</option>
                     <option value="grid_2x2">Grid 2x2</option>
-                    <option value="polaroid">Polaroid</option>
+                    <option value="grid_3x2">Grid 3x2</option>
+                    <option value="grid_4x2">Grid 4x2</option>
                 </select>
             @endif
         </div>
@@ -93,7 +94,7 @@
                     </div>
                     <select id="field-category" name="id_categories"
                         class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
-                        <option value="">Tanpa Kategori</option>
+                        {{-- <option value="">Tanpa Kategori</option> --}}
                     </select>
                 </div>
 
@@ -106,7 +107,8 @@
                             <option value="strip_2">Strip 2</option>
                             <option value="strip_3">Strip 3</option>
                             <option value="grid_2x2">Grid 2x2</option>
-                            <option value="polaroid">Polaroid</option>
+                            <option value="grid_3x2">Grid 3x2</option>
+                            <option value="grid_4x2">Grid 4x2</option>
                         </select>
                     </div>
                 @endif
@@ -162,13 +164,15 @@
     const CATEGORY_TYPE = @json($categoryType);
     const ID_KEY = @json($idKey);
     const ASSET_ENDPOINT = IS_FRAME ? ENDPOINTS.frames : ENDPOINTS.backgrounds;
+    const CATEGORY_URL = `${ENDPOINTS.categories}?type=${encodeURIComponent(CATEGORY_TYPE)}`;
 
     const LAYOUT_LABELS = {
         single: 'Single',
         strip_2: 'Strip 2',
         strip_3: 'Strip 3',
         grid_2x2: 'Grid 2x2',
-        polaroid: 'Polaroid',
+        grid_3x2: 'Grid 3x2',
+        grid_4x2: 'Grid 4x2',
     };
 
     let categoriesList = [];
@@ -197,6 +201,25 @@
     const searchEl = document.getElementById('search-input');
     const filterCatEl = document.getElementById('filter-category');
     const filterLayoutEl = document.getElementById('filter-layout');
+
+    function clearAdminCache() {
+        if (typeof window.AdminStudio.invalidateCache === 'function') {
+            window.AdminStudio.invalidateCache();
+        }
+    }
+
+    async function fetchEndpointCached(url, { forceRefresh = false, onBackgroundUpdate = null } = {}) {
+        if (typeof window.AdminStudio.cachedFetch === 'function') {
+            const res = await window.AdminStudio.cachedFetch(url, {
+                ttlMs: 180000,
+                forceRefresh,
+                onBackgroundUpdate,
+            });
+            return res.ok ? res.data : null;
+        }
+        const res = await apiFetch(url).catch(() => null);
+        return res && res.ok ? await res.json().catch(() => null) : null;
+    }
 
     function revokePreviewObjectUrl() {
         if (currentPreviewObjectUrl) {
@@ -398,25 +421,40 @@
                     return;
                 }
 
+                clearAdminCache();
+                itemsList = itemsList.filter((row) => String(row[ID_KEY] ?? row.id) !== String(id));
+                renderTable();
                 showNotif(data.message || `${SINGULAR} berhasil dihapus`);
-                await loadData();
             });
 
             tbody.appendChild(tr);
         });
     }
 
-    async function loadData() {
-        const [catRes, itemsRes] = await Promise.all([
-            apiFetch(`${ENDPOINTS.categories}?type=${encodeURIComponent(CATEGORY_TYPE)}`),
-            apiFetch(ASSET_ENDPOINT),
+    async function loadData(forceRefresh = false) {
+        const [catJson, itemsJson] = await Promise.all([
+            fetchEndpointCached(CATEGORY_URL, {
+                forceRefresh,
+                onBackgroundUpdate: (fresh) => {
+                    categoriesList = unwrapList(fresh);
+                    renderCategoryDropdowns(catEl.value);
+                    renderTable();
+                },
+            }),
+            fetchEndpointCached(ASSET_ENDPOINT, {
+                forceRefresh,
+                onBackgroundUpdate: (fresh) => {
+                    itemsList = unwrapList(fresh);
+                    renderTable();
+                },
+            }),
         ]);
 
-        if (catRes && catRes.ok) {
-            categoriesList = unwrapList(await catRes.json());
+        if (catJson) {
+            categoriesList = unwrapList(catJson);
         }
-        if (itemsRes && itemsRes.ok) {
-            itemsList = unwrapList(await itemsRes.json());
+        if (itemsJson) {
+            itemsList = unwrapList(itemsJson);
         }
 
         renderCategoryDropdowns(catEl.value);
@@ -471,9 +509,10 @@
                 return;
             }
 
+            clearAdminCache();
             showNotif(data.message || (id ? `${SINGULAR} berhasil diperbarui` : `${SINGULAR} berhasil ditambahkan`));
             closeModal();
-            await loadData();
+            await loadData(true);
         } finally {
             btnSubmitEl.disabled = false;
             btnSubmitEl.textContent = editIdEl.value ? 'Perbarui' : 'Simpan';

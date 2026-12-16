@@ -124,6 +124,12 @@
     const btnOpenCreateEl = document.getElementById('btn-open-create');
     const searchEl = document.getElementById('search-input');
 
+    function clearAdminCache() {
+        if (typeof window.AdminStudio.invalidateCache === 'function') {
+            window.AdminStudio.invalidateCache();
+        }
+    }
+
     function openModal() {
         modalEl.classList.remove('hidden');
         modalEl.classList.add('flex');
@@ -196,15 +202,33 @@
                     showNotif(data.message || 'Gagal menghapus kategori', true);
                     return;
                 }
+                clearAdminCache();
+                categoriesList = categoriesList.filter((row) => String(row.id_categories) !== String(id));
+                renderTable();
                 showNotif(data.message || 'Kategori berhasil dihapus');
-                await loadCategories();
             });
 
             tbody.appendChild(tr);
         });
     }
 
-    async function loadCategories() {
+    async function loadCategories(forceRefresh = false) {
+        if (typeof window.AdminStudio.cachedFetch === 'function') {
+            const { ok, data } = await window.AdminStudio.cachedFetch(ENDPOINTS.categories, {
+                ttlMs: 180000,
+                forceRefresh,
+                onBackgroundUpdate: (fresh) => {
+                    categoriesList = unwrapList(fresh);
+                    renderTable();
+                },
+            });
+            if (ok && data) {
+                categoriesList = unwrapList(data);
+            }
+            renderTable();
+            return;
+        }
+
         const res = await apiFetch(ENDPOINTS.categories);
         if (res && res.ok) {
             categoriesList = unwrapList(await res.json());
@@ -255,9 +279,10 @@
                 return;
             }
 
+            clearAdminCache();
             showNotif(data.message || (id ? 'Kategori berhasil diperbarui' : 'Kategori berhasil ditambahkan'));
             closeModal();
-            await loadCategories();
+            await loadCategories(true);
         } finally {
             btnSubmitEl.disabled = false;
             btnSubmitEl.textContent = editIdEl.value ? 'Perbarui' : 'Simpan';

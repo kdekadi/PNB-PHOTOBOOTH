@@ -5,6 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PNB Photobooth — Politeknik Negeri Bali</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        @keyframes cameraPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+            }
+            50% {
+                transform: scale(1.04);
+                box-shadow: 0 0 0 12px rgba(251, 191, 36, 0);
+            }
+        }
+
+        @keyframes cameraFloat {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-6px) rotate(1.5deg); }
+        }
+
+        .animate-camera-pulse {
+            animation: cameraPulse 2.2s infinite ease-in-out;
+        }
+
+        .animate-camera-float {
+            animation: cameraFloat 3.4s infinite ease-in-out;
+        }
+    </style>
 </head>
 <body class="bg-[#f4f7fb] text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
     {{-- Navbar --}}
@@ -13,132 +38,200 @@
     {{-- Stepper Bar --}}
     <div class="bg-white border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1 sm:gap-3 text-[11px] sm:text-sm min-w-0">
-                <button type="button" onclick="showStep(1)" id="stepBadge1" class="flex items-center gap-1 sm:gap-2 font-bold text-[#0a1e5e] cursor-pointer shrink-0">
-                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px] sm:text-xs">1</span>
-                    <span>Frame</span>
+            <div class="flex items-center gap-1 sm:gap-2 text-[11px] sm:text-xs md:text-sm min-w-0 overflow-x-auto">
+                <button type="button" onclick="showStep(1)" id="stepBadge1" class="flex items-center gap-1 font-bold text-[#0a1e5e] cursor-pointer shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px]">1</span>
+                    <span>Beranda</span>
                 </button>
-                <span class="w-3 sm:w-8 h-[2px] bg-slate-200 shrink-0"></span>
-                <button type="button" onclick="showStep(2)" id="stepBadge2" class="flex items-center gap-1 sm:gap-2 font-medium text-slate-400 cursor-pointer shrink-0">
-                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs">2</span>
-                    <span>Kamera</span>
+                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <button type="button" onclick="showStep(2)" id="stepBadge2" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">2</span>
+                    <span>Layout</span>
                 </button>
-                <span class="w-3 sm:w-8 h-[2px] bg-slate-200 shrink-0"></span>
-                <button type="button" onclick="showStep(3)" id="stepBadge3" class="flex items-center gap-1 sm:gap-2 font-medium text-slate-400 cursor-pointer shrink-0">
-                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs">3</span>
-                    <span>Hasil</span>
+                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <button type="button" onclick="showStep(3)" id="stepBadge3" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">3</span>
+                    <span>Ambil Foto</span>
+                </button>
+                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <button type="button" onclick="showStep(4)" id="stepBadge4" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">4</span>
+                    <span>Frame &amp; BG</span>
+                </button>
+                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <button type="button" onclick="showStep(5)" id="stepBadge5" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">5</span>
+                    <span>Hasil &amp; QR</span>
                 </button>
             </div>
 
-            <div id="activePresetPill" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-semibold text-amber-800 shrink-0 max-w-[125px] sm:max-w-none">
-                <span class="hidden sm:inline">Preset Aktif:</span>
-                <span id="presetNameLabel" class="truncate">Strip 3 foto</span>
+            <div id="activePresetPill" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-semibold text-amber-800 shrink-0">
+                <span class="hidden sm:inline">Layout:</span>
+                <span id="presetNameLabel" class="truncate">Strip 3</span>
             </div>
         </div>
     </div>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {{-- ================= STEP 1: FRAME ================= --}}
+        {{-- ================= STEP 1: BERANDA ================= --}}
         <section id="step1Section" class="space-y-6">
-            {{-- Hero Card --}}
-            <div class="rounded-2xl bg-gradient-to-r from-[#eef3fb] via-[#e9effa] to-[#dfe8f7] border border-slate-200/80 p-6 md:p-10 grid md:grid-cols-12 gap-6 items-center">
-                <div class="md:col-span-8 space-y-4">
+            <div class="rounded-3xl bg-gradient-to-br from-[#eef3fb] via-[#e8effa] to-[#dce7f8] border border-slate-200/80 p-7 sm:p-10 lg:p-12 grid lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 space-y-5">
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0a1e5e] text-white text-[11px] font-bold tracking-wide uppercase">
                         Studio Resmi Politeknik Negeri Bali
                     </span>
-                    <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#0a1e5e] leading-[1.12]">
-                        Abadikan momenmu dalam hitungan detik
+
+                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0a1e5e] leading-[1.12]">
+                        Abadikan momen kampusmu dalam hitungan detik
                     </h1>
-                    <p class="text-sm sm:text-base text-slate-600 max-w-2xl">
-                        Pilih frame favoritmu, selesaikan semua foto di kamera, lalu pilih fitur AI opsional yang kamu inginkan sebelum lanjut ke hasil dan 2 QR Code.
+
+                    <p class="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
+                        Pilih layout foto yang kamu mau, ambil foto dengan preview besar di sebelahnya, lalu pilih frame yang sesuai layout, background, dan fitur AI opsional sebelum mencetak hasil serta 2 QR Code.
                     </p>
-                    <div class="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-slate-700">
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">Banyak pilihan frame</span>
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">Hapus BG &amp; Peningkatan Resolusi AI</span>
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">Unduh instan &amp; 2 QR Code</span>
+
+                    <div class="pt-2 flex flex-wrap items-center gap-4">
+                        <button type="button" onclick="showStep(2)"
+                            class="group animate-camera-pulse inline-flex items-center gap-3 px-7 py-4 rounded-2xl bg-[#0a1e5e] hover:bg-blue-950 text-white font-extrabold text-sm sm:text-base shadow-lg transition cursor-pointer">
+                            <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </span>
+                            <span>Mulai Foto</span>
+                            <span class="text-amber-300 transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-2 text-xs font-semibold text-slate-700">
+                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Single, Strip &amp; Grid</span>
+                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Kamera &amp; Preview Fullscreen</span>
+                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Frame Sesuai Layout</span>
+                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Unduh &amp; 2 QR Code</span>
                     </div>
                 </div>
 
-                <div class="md:col-span-4 flex justify-center">
-                    <div class="w-44 bg-white rounded-2xl border-2 border-amber-400 p-3 shadow-md rotate-2 space-y-2.5">
-                        <div class="h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400 font-semibold">#01</div>
-                        <div class="h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400 font-semibold">#02</div>
-                        <div class="h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-xs text-slate-400 font-semibold">#03</div>
-                        <div class="pt-1 text-center">
-                            <div class="text-[10px] font-extrabold text-[#0a1e5e]">PNB PHOTOBOOTH</div>
-                            <div class="text-[9px] text-slate-400">JIMBARAN • BALI</div>
+                <div class="lg:col-span-5 flex justify-center">
+                    <div class="animate-camera-float relative w-64 sm:w-72 bg-white rounded-3xl border-2 border-slate-200 p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                Studio Siap
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-400">PNB-BOOTH</span>
+                        </div>
+
+                        <div class="h-36 rounded-2xl bg-gradient-to-br from-[#0a1e5e] via-blue-800 to-slate-900 flex flex-col items-center justify-center text-white">
+                            <div class="w-16 h-16 rounded-full border-4 border-amber-400/90 flex items-center justify-center bg-white/10">
+                                <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </div>
+                            <span class="mt-2.5 text-[11px] font-semibold text-blue-100">Klik "Mulai Foto" untuk memilih layout</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                                <div class="text-xs font-extrabold text-[#0a1e5e]">Single–8</div>
+                                <div class="text-[10px] text-slate-400">Strip &amp; Grid</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                                <div class="text-xs font-extrabold text-[#0a1e5e]">Zoom</div>
+                                <div class="text-[10px] text-slate-400">Preview Full</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                                <div class="text-xs font-extrabold text-[#0a1e5e]">2 QR</div>
+                                <div class="text-[10px] text-slate-400">Lokal &amp; Drive</div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-
-            {{-- Pilih Frame --}}
-            <div class="space-y-4">
-                <div>
-                    <h2 class="text-xl font-bold text-slate-900">Pilih frame</h2>
-                    <p class="text-sm text-slate-500">Frame menentukan jumlah, tata letak, dan proporsi foto yang akan diambil di studio.</p>
-                </div>
-
-                <div class="flex flex-wrap gap-2" id="frameCategoryTabs">
-                    <button type="button" data-cat="SEMUA" class="cat-btn px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#0a1e5e] text-white cursor-pointer">
-                        SEMUA
-                    </button>
-                </div>
-
-                <div id="framesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                    <div class="text-xs text-slate-400 col-span-full py-8 text-center bg-white rounded-2xl border border-slate-200">
-                        Memuat frame dari server...
-                    </div>
-                </div>
-            </div>
-
-            {{-- Bottom Selected Frame Bar --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-2xs">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-[#0a1e5e]">
-                        <span id="selectedFrameSlotsBadge">3x</span>
-                    </div>
-                    <div>
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                            Frame Terpilih: <span id="selectedFrameTitle" class="text-[#0a1e5e]">-</span>
-                        </div>
-                        <div id="selectedFrameDesc" class="text-xs text-slate-500">
-                            Pilih frame untuk memulai sesi foto
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" id="btnNextToStep2" onclick="showStep(2)" disabled
-                    class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer">
-                    <span>Lanjut Ambil Foto</span>
-                    <span>&rarr;</span>
-                </button>
             </div>
         </section>
 
-        {{-- ================= STEP 2: KAMERA & FITUR AI SETELAH SEMUA FOTO SELESAI ================= --}}
+        {{-- ================= STEP 2: PEMILIHAN LAYOUT ================= --}}
         <section id="step2Section" class="hidden space-y-6">
+            <div class="space-y-1">
+                <h2 class="text-2xl font-bold text-slate-900">Pilih Layout Foto</h2>
+                <p class="text-sm text-slate-500">Pilih layout terlebih dahulu (Single, Strip 2, 3, 4 [2x2], 6 [3x2], atau 8 [4x2]) sebelum masuk ke kamera.</p>
+            </div>
+
+            <div id="layoutCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-xs font-extrabold text-amber-800">
+                        <span id="selectedLayoutSlotsBadge">3x</span>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Layout Terpilih: <span id="selectedLayoutTitle" class="text-[#0a1e5e]">Strip 3</span>
+                        </div>
+                        <div id="selectedLayoutDesc" class="text-xs text-slate-500">
+                            3 slot foto strip klasik photobooth
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="showStep(1)"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
+                        &larr; Beranda
+                    </button>
+                    <button type="button" onclick="goToPhotoPageFromLayout()"
+                        class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+                        <span>Lanjut Ambil Foto</span>
+                        <span>&rarr;</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        {{-- ================= STEP 3: AMBIL FOTO & PREVIEW DI SEBELAHNYA ================= --}}
+        <section id="step3Section" class="hidden space-y-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
-                {{-- Kolom Kiri: Kamera & Tombol Jepret --}}
+                {{-- Kiri: Kamera & Kontrol Jepret --}}
                 <div class="lg:col-span-7 space-y-4">
                     <div class="relative bg-black rounded-2xl overflow-hidden aspect-[4/3] border border-slate-800 flex items-center justify-center">
                         <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
                         <canvas id="cameraPreviewCanvas" class="w-full h-full object-contain"></canvas>
 
-                        <div id="countdownOverlay" class="hidden absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <div id="countdownOverlay" class="hidden absolute inset-0 bg-black/55 flex items-center justify-center">
                             <span id="countdownNumber" class="text-7xl font-extrabold text-amber-400 drop-shadow">3</span>
                         </div>
 
-                        <div class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-slate-900/80 text-white text-xs font-medium flex items-center gap-2">
+                        <div class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-slate-900/85 text-white text-xs font-medium flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                            <span id="cameraStatusText">Selesaikan semua slot foto terlebih dahulu</span>
+                            <span id="cameraStatusText">Siap mengambil foto</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white rounded-2xl border border-slate-200 p-4">
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-bold text-slate-900">Waktu Jepret</span>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" data-delay="1" class="delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">1d</button>
+                                <button type="button" data-delay="3" class="delay-btn py-2 rounded-lg text-xs font-bold border border-[#0a1e5e] bg-[#0a1e5e] text-white cursor-pointer">3d</button>
+                                <button type="button" data-delay="5" class="delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">5d</button>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-2 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-900">Kamera</span>
+                                <span id="cameraBadge" class="text-[11px] font-semibold text-emerald-600">&bull; Aktif</span>
+                            </div>
+                            <select id="cameraSelect" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800">
+                                <option value="">Kamera Default / Webcam</option>
+                            </select>
                         </div>
                     </div>
 
                     <div class="flex flex-col sm:flex-row gap-3">
-                        <button id="btnStartAutoCapture" type="button" class="flex-1 py-3.5 px-5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
-                            <span>&#9654;</span>
-                            <span>Mulai foto otomatis</span>
+                        <button id="btnStartAutoCapture" type="button"
+                            class="flex-1 py-3.5 px-5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                            <span>Mulai Foto Otomatis</span>
                         </button>
 
                         <label class="py-3.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer flex items-center justify-center">
@@ -148,125 +241,155 @@
                     </div>
                 </div>
 
-                {{-- Kolom Kanan: Waktu Jepret, Kamera, Slot Foto, lalu Fitur AI --}}
-                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
-                    {{-- Waktu Jepret --}}
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-slate-900">Waktu jepret</span>
-                            <span class="text-xs text-slate-400">Jeda hitung mundur</span>
+                {{-- Kanan: Preview Foto di Sebelah Kamera (Klik untuk Lihat Full) --}}
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Preview Foto</h2>
+                            <p class="text-xs text-slate-500">Klik foto untuk melihat ukuran penuh, atau ganti file pada slot tertentu.</p>
                         </div>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button" data-delay="1" class="delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">1 detik</button>
-                            <button type="button" data-delay="3" class="delay-btn py-2 rounded-lg text-xs font-bold border border-[#0a1e5e] bg-[#0a1e5e] text-white cursor-pointer">3 detik</button>
-                            <button type="button" data-delay="5" class="delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">5 detik</button>
-                        </div>
+                        <span id="slotCounterText" class="text-xs font-bold text-[#0a1e5e] shrink-0">0/3 Terisi</span>
                     </div>
 
-                    {{-- Kamera --}}
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-slate-900">Kamera</span>
-                            <span id="cameraBadge" class="text-xs font-semibold text-emerald-600">&bull; Aktif</span>
+                    <div id="photoSlotsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1"></div>
+                    <input id="singleSlotFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <button type="button" id="btnResetSlots" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">
+                            Ulangi Semua Foto
+                        </button>
+                        <span class="text-[11px] text-slate-400">Klik gambar untuk full view</span>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Footer Step 3 --}}
+            <div class="flex items-center justify-between pt-2">
+                <button type="button" onclick="showStep(2)" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-bold cursor-pointer">
+                    &larr; Ganti Layout
+                </button>
+                <button type="button" id="btnGoToStep4" onclick="showStep(4)" disabled class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
+                    Lanjut Pilih Frame &amp; BG &rarr;
+                </button>
+            </div>
+        </section>
+
+        {{-- ================= STEP 4: PEMILIHAN FRAME, BACKGROUND & AI ================= --}}
+        <section id="step4Section" class="hidden space-y-6">
+            <div class="grid lg:grid-cols-12 gap-6 items-start">
+                {{-- Kiri: Ringkasan Preview Foto (Klik untuk Full) --}}
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Foto Terambil</h2>
+                            <p class="text-xs text-slate-500">Klik foto untuk melihat tampilan penuh.</p>
                         </div>
-                        <select id="cameraSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800">
-                            <option value="">Kamera Default / Webcam</option>
-                        </select>
+                        <button type="button" onclick="showStep(3)" class="text-xs font-bold text-[#0a1e5e] hover:underline cursor-pointer">
+                            + Ambil / Ganti Foto
+                        </button>
                     </div>
 
-                    {{-- Preview Foto (Slot) --}}
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-slate-900">Preview Foto</span>
-                            <span id="slotCounterText" class="text-xs font-semibold text-slate-500">0/3 Terisi</span>
-                        </div>
-                        <div id="photoSlotsContainer" class="grid grid-cols-3 gap-2"></div>
-                        <input id="singleSlotFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+                    <div id="step4PhotoPreviewList" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1"></div>
+                </div>
+
+                {{-- Kanan: Pilih Frame (Sesuai Layout), Background & Fitur AI Opsional --}}
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+                    {{-- Pilih Frame --}}
+                    <div class="space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <p id="slotInstructionText" class="text-[11px] text-slate-400">
-                                Lengkapi semua slot foto dulu sebelum memilih fitur AI.
-                            </p>
-                            <button type="button" id="btnResetSlots" class="text-[11px] font-bold text-rose-600 hover:underline shrink-0 cursor-pointer">
-                                Ulangi Foto
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Pilih Frame</h3>
+                                <p id="frameLayoutFilterInfo" class="text-[11px] text-slate-500">Menampilkan frame untuk layout Strip 3</p>
+                            </div>
+                            <span id="selectedFrameLabel" class="text-xs font-semibold text-[#0a1e5e] truncate max-w-[180px]">-</span>
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5" id="frameCategoryTabs">
+                            <button type="button" data-cat="SEMUA" class="cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0a1e5e] text-white cursor-pointer">
+                                SEMUA
                             </button>
                         </div>
+
+                        <div id="framesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-56 overflow-y-auto pr-1">
+                            <div class="text-xs text-slate-400 col-span-full py-6 text-center bg-slate-50 rounded-xl border border-slate-200">
+                                Memuat frame...
+                            </div>
+                        </div>
                     </div>
 
-                    {{-- TAHAP SETELAH SEMUA FOTO SELESAI: PILIHAN FITUR AI (OPSIONAL) --}}
-                    <div id="aiFeaturesLockedNotice" class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-1">
-                        <div class="text-xs font-bold text-slate-700">Fitur AI Belum Dibuka</div>
-                        <p class="text-[11px] text-slate-400">
-                            Selesaikan seluruh slot foto terlebih dahulu untuk membuka tombol <strong>Hapus BG</strong> dan <strong>Peningkatan Resolusi</strong> (opsional).
-                        </p>
-                    </div>
-
-                    <div id="aiFeaturesUnlockedBox" class="hidden space-y-4 pt-3 border-t border-slate-200">
+                    {{-- Pilih Background --}}
+                    <div class="space-y-3 pt-4 border-t border-slate-100">
                         <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-slate-900">Fitur AI (Opsional)</span>
-                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Semua Foto Siap</span>
+                            <h3 class="text-base font-bold text-slate-900">Pilih Background</h3>
+                            <span class="text-xs text-slate-400">Studio / Galeri</span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" id="btnChooseRemoveBg"
-                                class="py-2.5 px-3 rounded-xl border-2 border-[#0a1e5e] bg-[#0a1e5e] text-white text-xs font-bold text-center transition cursor-pointer">
-                                Hapus BG
+                        <div id="virtualBgGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-2">
+                                <label class="flex-1 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-dashed border-slate-300 text-[#0a1e5e] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                                    <span>Upload Background dari Galeri</span>
+                                    <input id="galleryBgFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+                                </label>
+                                <button type="button" id="btnClearGalleryBg" class="hidden py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+                                    Hapus
+                                </button>
+                            </div>
+                            <div id="selectedGalleryBgName" class="text-[11px] text-slate-500 truncate">
+                                Belum ada file galeri dipilih
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Fitur AI Opsional --}}
+                    <div id="aiFeaturesLockedNotice" class="p-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">
+                        Lengkapi semua slot foto di tahap sebelumnya untuk memakai fitur AI opsional.
+                    </div>
+
+                    <div id="aiFeaturesUnlockedBox" class="hidden space-y-3 pt-4 border-t border-slate-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-slate-900">Fitur AI (Opsional)</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Siap Dipakai</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button type="button" id="btnProcessRemoveBg"
+                                class="py-2.5 px-3 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
+                                Terapkan Hapus BG &amp; Background
                             </button>
 
                             <button type="button" id="btnTriggerEnhance"
-                                class="py-2.5 px-3 rounded-xl border border-amber-400 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold text-center transition cursor-pointer">
+                                class="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 text-xs font-bold transition cursor-pointer">
                                 Peningkatan Resolusi
                             </button>
                         </div>
 
                         <div id="aiStatusBanner" class="hidden p-2.5 rounded-lg text-xs bg-blue-50 text-blue-800 border border-blue-200"></div>
-
-                        <div id="removeBgPanel" class="hidden space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-900">Pilih Background / Upload Galeri</span>
-                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">AI Segmentasi</span>
-                            </div>
-
-                            <div id="virtualBgGrid" class="grid grid-cols-3 gap-2"></div>
-
-                            <div class="space-y-1.5 pt-1">
-                                <label class="w-full py-2 px-3 rounded-lg bg-white hover:bg-blue-50 border border-dashed border-[#0a1e5e]/50 text-[#0a1e5e] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
-                                    <span>Upload dari Galeri Perangkat</span>
-                                    <input id="galleryBgFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
-                                </label>
-                                <div id="selectedGalleryBgName" class="text-[11px] text-slate-500 truncate">
-                                    Belum ada file galeri dipilih
-                                </div>
-                            </div>
-
-                            <button type="button" id="btnProcessRemoveBg"
-                                class="w-full py-2.5 px-4 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
-                                Proses Hapus BG Sekarang
-                            </button>
-                        </div>
                     </div>
                 </div>
             </div>
 
-            {{-- Footer Step 2 --}}
+            {{-- Footer Step 4 --}}
             <div class="flex items-center justify-between pt-2">
-                <button type="button" onclick="showStep(1)" class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 text-white text-sm font-bold cursor-pointer">
-                    &larr; Ganti frame
+                <button type="button" onclick="showStep(3)" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-bold cursor-pointer">
+                    &larr; Kembali ke Ambil Foto
                 </button>
-                <button type="button" id="btnGoToStep3" onclick="showStep(3)" disabled class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
-                    Lanjut ke hasil &rarr;
+                <button type="button" id="btnGoToStep5" onclick="showStep(5)" disabled class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
+                    Lihat Hasil &amp; QR &rarr;
                 </button>
             </div>
         </section>
 
-        {{-- ================= STEP 3: HASIL & 2 QR CODE ================= --}}
-        <section id="step3Section" class="hidden space-y-6">
+        {{-- ================= STEP 5: HASIL FOTO & 2 QR CODE ================= --}}
+        <section id="step5Section" class="hidden space-y-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-                    <h2 class="text-lg font-bold text-slate-900">3. Hasil Akhir &amp; Publikasi Galeri</h2>
+                    <h2 class="text-lg font-bold text-slate-900">Hasil Akhir &amp; Publikasi Galeri</h2>
 
                     <div class="bg-slate-100 rounded-xl border border-slate-200 p-3 flex items-center justify-center">
                         <canvas id="finalCanvas" width="600" height="1200"
-                            style="max-height: 400px; width: auto; max-width: 100%;"
+                            style="max-height: 420px; width: auto; max-width: 100%;"
                             class="rounded-lg shadow-2xs"></canvas>
                     </div>
 
@@ -279,8 +402,8 @@
                         <button id="btnSubmitFinal" type="button" class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-sm font-bold cursor-pointer">
                             Simpan Hasil &amp; Buat 2 QR
                         </button>
-                        <button type="button" onclick="showStep(2)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
-                            Kembali ke Kamera
+                        <button type="button" onclick="showStep(4)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
+                            Kembali ke Frame &amp; BG
                         </button>
                     </div>
                 </div>
@@ -311,6 +434,29 @@
         </section>
     </main>
 
+    {{-- Modal Preview Foto Penuh (Saat Diklik) --}}
+    <div id="photoLightboxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden border border-slate-200 shadow-2xl">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="lightboxPhotoTitle" class="text-sm font-bold text-slate-900 truncate">Preview Foto</span>
+                    <button type="button" id="btnReplaceFromLightbox"
+                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                        Ganti Foto Slot Ini
+                    </button>
+                </div>
+                <button type="button" onclick="closePhotoLightbox()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-900 flex items-center justify-center max-h-[78vh] overflow-auto">
+                <img id="lightboxPhotoImg" src="" alt="Preview Penuh" class="max-h-[72vh] max-w-full rounded-lg object-contain">
+            </div>
+        </div>
+    </div>
+
     {{-- Footer --}}
     @include('landingpage.partials.footer')
 
@@ -318,6 +464,15 @@
         const ORIGIN_BASE = window.location.origin;
         const API_BASE = `${ORIGIN_BASE}/api`;
         const STORAGE_BASE = `${ORIGIN_BASE}/storage`;
+
+        const LAYOUT_OPTIONS = [
+            { key: 'single', label: 'Single', slots: 1, cols: 1, rows: 1, desc: '1 foto penuh dengan bingkai utama' },
+            { key: 'strip_2', label: 'Strip 2', slots: 2, cols: 1, rows: 2, desc: '2 foto tersusun vertikal' },
+            { key: 'strip_3', label: 'Strip 3', slots: 3, cols: 1, rows: 3, desc: '3 foto strip klasik photobooth' },
+            { key: 'grid_2x2', label: 'Grid 4 (2x2)', slots: 4, cols: 2, rows: 2, desc: '4 foto susunan grid 2x2' },
+            { key: 'grid_3x2', label: 'Grid 6 (3x2)', slots: 6, cols: 3, rows: 2, desc: '6 foto susunan grid 3x2' },
+            { key: 'grid_4x2', label: 'Grid 8 (4x2)', slots: 8, cols: 4, rows: 2, desc: '8 foto susunan grid 4x2' },
+        ];
 
         function apiFetch(url, options = {}) {
             const headers = {
@@ -367,14 +522,18 @@
         let framesList = [];
         let backgroundsList = [{ id: null, name: 'Nonaktif / Asli', badge: 'Raw', isRaw: true }];
 
+        let selectedLayout = LAYOUT_OPTIONS[2]; // strip_3
         let selectedCategory = 'SEMUA';
         let selectedFrame = null;
         let selectedBgId = null;
         let uploadedGalleryBgFile = null;
         let countdownSeconds = 3;
         let targetUploadSlotIndex = 0;
+        let lightboxSlotIndex = null;
+        let lightboxUrl = null;
 
         let rawCapturedBlobs = [];
+        let segmentedTransparentBlobs = [];
         let workingPhotoBlobs = [];
         let activePhotoToken = null;
         let webcamStream = null;
@@ -417,16 +576,28 @@
             return b?.id_backgrounds ?? b?.id ?? null;
         }
 
-        function detectSlots(frame) {
-            const layout = String(frame?.layout || '').toLowerCase();
-            if (layout.includes('2x2') || layout.includes('4')) return 4;
-            if (layout.includes('2') || layout.includes('duo')) return 2;
-            if (layout.includes('single') || layout.includes('polaroid') || layout.includes('1')) return 1;
-            return 3;
+        function normalizeLayoutKey(rawLayout) {
+            const val = String(rawLayout || '').trim().toLowerCase();
+            if (val === '1' || val === 'single') return 'single';
+            if (val === '2' || val === 'strip_2' || val === 'strip2' || val === 'duo') return 'strip_2';
+            if (val === '3' || val === 'strip_3' || val === 'strip3') return 'strip_3';
+            if (val === '4' || val === 'strip_4' || val === 'strip4' || val === 'grid_2x2') return 'grid_2x2';
+            if (val === '6' || val === 'strip_6' || val === 'strip6' || val === 'grid_3x2' || val === 'grid_3x3') return 'grid_3x2';
+            if (val === '8' || val === 'strip_8' || val === 'strip8' || val === 'grid_4x2' || val === 'grid_4x4') return 'grid_4x2';
+            return val;
+        }
+
+        function getFramesForActiveLayout() {
+            const targetKey = normalizeLayoutKey(selectedLayout?.key);
+            return framesList.filter((f) => normalizeLayoutKey(f.layout) === targetKey);
+        }
+
+        function getActiveSlotCount() {
+            return selectedLayout?.slots || 3;
         }
 
         function countFilledSlots() {
-            const total = detectSlots(selectedFrame);
+            const total = getActiveSlotCount();
             let filled = 0;
             for (let i = 0; i < total; i++) {
                 if (rawCapturedBlobs[i]) filled++;
@@ -435,12 +606,12 @@
         }
 
         function allSlotsCompleted() {
-            const total = detectSlots(selectedFrame);
+            const total = getActiveSlotCount();
             return total > 0 && countFilledSlots() >= total;
         }
 
         function getFirstEmptySlotIndex() {
-            const total = detectSlots(selectedFrame);
+            const total = getActiveSlotCount();
             for (let i = 0; i < total; i++) {
                 if (!rawCapturedBlobs[i]) return i;
             }
@@ -474,48 +645,206 @@
             const completed = allSlotsCompleted();
             document.getElementById('aiFeaturesLockedNotice').classList.toggle('hidden', completed);
             document.getElementById('aiFeaturesUnlockedBox').classList.toggle('hidden', !completed);
-            document.getElementById('btnGoToStep3').disabled = !completed;
-
-            if (!completed) {
-                document.getElementById('removeBgPanel').classList.add('hidden');
-            }
+            document.getElementById('btnGoToStep4').disabled = !completed;
+            document.getElementById('btnGoToStep5').disabled = !completed;
         }
 
-        function showStep(step) {
-            if (step === 2 && !selectedFrame) {
-                alert('Silakan pilih frame terlebih dahulu.');
-                return;
+        function openPhotoLightbox(blob, slotIndex) {
+            if (!blob) return;
+            closePhotoLightbox();
+            lightboxSlotIndex = slotIndex;
+            lightboxUrl = URL.createObjectURL(blob);
+
+            document.getElementById('lightboxPhotoImg').src = lightboxUrl;
+            document.getElementById('lightboxPhotoTitle').textContent = `Preview Foto — Slot ${slotIndex + 1}`;
+
+            const modal = document.getElementById('photoLightboxModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePhotoLightbox() {
+            const modal = document.getElementById('photoLightboxModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('lightboxPhotoImg').src = '';
+            if (lightboxUrl) {
+                URL.revokeObjectURL(lightboxUrl);
+                lightboxUrl = null;
             }
-            if (step === 3 && !allSlotsCompleted()) {
-                alert('Selesaikan seluruh slot foto terlebih dahulu sebelum lanjut ke hasil.');
+            lightboxSlotIndex = null;
+        }
+
+        document.getElementById('btnReplaceFromLightbox').addEventListener('click', () => {
+            if (lightboxSlotIndex === null) return;
+            targetUploadSlotIndex = lightboxSlotIndex;
+            closePhotoLightbox();
+            document.getElementById('singleSlotFileInput').click();
+        });
+
+        document.getElementById('photoLightboxModal').addEventListener('click', (e) => {
+            if (e.target.id === 'photoLightboxModal') {
+                closePhotoLightbox();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePhotoLightbox();
+            }
+        });
+
+        function renderLayoutPreviewMini(opt) {
+            const count = opt.slots || 1;
+            const cols = opt.cols || 1;
+
+            if (count === 1) {
+                return `<div class="w-14 h-20 rounded-md bg-slate-200 border border-slate-300 flex items-center justify-center text-xs font-bold text-slate-600">1</div>`;
+            }
+            if (cols === 1) {
+                return `<div class="w-12 h-24 flex flex-col gap-1">
+                    ${Array.from({ length: count }, () => `<div class="flex-1 rounded bg-slate-200 border border-slate-300"></div>`).join('')}
+                </div>`;
+            }
+            const gridColsClass = cols === 2 ? 'grid-cols-2 w-16' : cols === 3 ? 'grid-cols-3 w-24' : 'grid-cols-4 w-28';
+            return `<div class="${gridColsClass} h-20 grid gap-1">
+                ${Array.from({ length: count }, () => `<div class="rounded bg-slate-200 border border-slate-300"></div>`).join('')}
+            </div>`;
+        }
+
+        function renderLayoutCards() {
+            const container = document.getElementById('layoutCardsGrid');
+            container.innerHTML = '';
+
+            LAYOUT_OPTIONS.forEach((opt) => {
+                const isSelected = selectedLayout?.key === opt.key;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.onclick = () => selectLayout(opt.key);
+                card.className = `text-left rounded-2xl p-4 bg-white transition border-2 flex flex-col justify-between gap-4 cursor-pointer ${
+                    isSelected ? 'border-[#0a1e5e] ring-2 ring-[#0a1e5e]/15' : 'border-slate-200 hover:border-slate-300'
+                }`;
+
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0a1e5e] text-white">${opt.slots} Foto</span>
+                            <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
+                                isSelected ? 'bg-[#0a1e5e] text-white' : 'border border-slate-300 text-transparent'
+                            }">&#10003;</span>
+                        </div>
+                        <div class="h-28 rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 flex items-center justify-center">
+                            ${renderLayoutPreviewMini(opt)}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm text-slate-900">${opt.label}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${opt.desc}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function resetSessionPhotos() {
+            rawCapturedBlobs = [];
+            segmentedTransparentBlobs = [];
+            workingPhotoBlobs = [];
+            activePhotoToken = null;
+            document.getElementById('aiStatusBanner').classList.add('hidden');
+            renderSlots();
+            renderStep4PreviewList();
+            syncAiPanelVisibility();
+        }
+
+        function syncSelectedFrameToLayout() {
+            const layoutFrames = getFramesForActiveLayout();
+            if (!layoutFrames.length) {
+                selectedFrame = null;
+                document.getElementById('selectedFrameLabel').textContent = 'Tidak ada frame untuk layout ini';
                 return;
             }
 
-            document.getElementById('step1Section').classList.toggle('hidden', step !== 1);
-            document.getElementById('step2Section').classList.toggle('hidden', step !== 2);
-            document.getElementById('step3Section').classList.toggle('hidden', step !== 3);
+            const stillValid = selectedFrame && layoutFrames.some(
+                (f) => String(getFrameId(f)) === String(getFrameId(selectedFrame))
+            );
 
-            [1, 2, 3].forEach((n) => {
+            if (!stillValid) {
+                selectedFrame = layoutFrames[0];
+            }
+
+            document.getElementById('selectedFrameLabel').textContent =
+                selectedFrame.name || `Frame #${getFrameId(selectedFrame)}`;
+        }
+
+        function selectLayout(layoutKey) {
+            const found = LAYOUT_OPTIONS.find((l) => l.key === layoutKey) || LAYOUT_OPTIONS[2];
+            selectedLayout = found;
+
+            document.getElementById('selectedLayoutTitle').textContent = found.label;
+            document.getElementById('selectedLayoutDesc').textContent = found.desc;
+            document.getElementById('selectedLayoutSlotsBadge').textContent = `${found.slots}x`;
+            document.getElementById('presetNameLabel').textContent = found.label;
+            document.getElementById('frameLayoutFilterInfo').textContent = `Menampilkan frame untuk layout ${found.label}`;
+
+            syncSelectedFrameToLayout();
+            resetSessionPhotos();
+            renderLayoutCards();
+            renderFrames();
+        }
+
+        function goToPhotoPageFromLayout() {
+            if (!selectedLayout) {
+                selectLayout('strip_3');
+            }
+            showStep(3);
+        }
+
+        async function showStep(step) {
+            if (step === 4 && !allSlotsCompleted()) {
+                alert('Selesaikan seluruh slot foto terlebih dahulu sebelum memilih frame dan background.');
+                return;
+            }
+            if (step === 5 && !allSlotsCompleted()) {
+                alert('Selesaikan seluruh slot foto terlebih dahulu sebelum melihat hasil akhir.');
+                return;
+            }
+
+            [1, 2, 3, 4, 5].forEach((n) => {
+                document.getElementById(`step${n}Section`).classList.toggle('hidden', step !== n);
+
                 const badge = document.getElementById(`stepBadge${n}`);
                 const circle = badge.querySelector('span:first-child');
                 if (n === step) {
-                    badge.className = 'flex items-center gap-1 sm:gap-2 font-bold text-[#0a1e5e] cursor-pointer shrink-0';
-                    circle.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px] sm:text-xs';
+                    badge.className = 'flex items-center gap-1 font-bold text-[#0a1e5e] cursor-pointer shrink-0';
+                    circle.className = 'w-5 h-5 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px]';
                 } else {
-                    badge.className = 'flex items-center gap-1 sm:gap-2 font-medium text-slate-400 cursor-pointer shrink-0';
-                    circle.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs';
+                    badge.className = 'flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0';
+                    circle.className = 'w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]';
                 }
             });
 
-            if (step === 2) {
+            if (step === 3) {
                 initWebcam();
                 renderSlots();
             } else {
                 stopWebcam();
             }
 
-            if (step === 3) {
-                drawFinalCanvas();
+            if (step === 4) {
+                syncSelectedFrameToLayout();
+                renderStep4PreviewList();
+                renderFrames();
+                renderVirtualBg();
+            }
+
+            if (step === 5) {
+                // Jika user upload background galeri atau memilih background studio tetapi belum klik AI, otomatis terapkan dulu
+                const hasCustomBackground = Boolean(uploadedGalleryBgFile) || (selectedBgId !== null && selectedBgId !== undefined);
+                if (hasCustomBackground && segmentedTransparentBlobs.length !== rawCapturedBlobs.length) {
+                    await applyAiBackgroundToAllPhotos({ silentSuccess: true });
+                }
+                await drawFinalCanvas();
             }
         }
 
@@ -528,8 +857,8 @@
             allBtn.dataset.cat = 'SEMUA';
             allBtn.textContent = 'SEMUA';
             allBtn.className = selectedCategory === 'SEMUA'
-                ? 'cat-btn px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#0a1e5e] text-white cursor-pointer'
-                : 'cat-btn px-3.5 py-1.5 rounded-md text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
+                ? 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0a1e5e] text-white cursor-pointer'
+                : 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
             allBtn.addEventListener('click', () => {
                 selectedCategory = 'SEMUA';
                 renderCategoryTabs();
@@ -546,8 +875,8 @@
                 btn.dataset.cat = cid;
                 btn.textContent = cname;
                 btn.className = active
-                    ? 'cat-btn px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#0a1e5e] text-white cursor-pointer'
-                    : 'cat-btn px-3.5 py-1.5 rounded-md text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
+                    ? 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0a1e5e] text-white cursor-pointer'
+                    : 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
                 btn.addEventListener('click', () => {
                     selectedCategory = cid;
                     renderCategoryTabs();
@@ -559,82 +888,60 @@
 
         function renderFrames() {
             const grid = document.getElementById('framesGrid');
+            const layoutMatched = getFramesForActiveLayout();
             const filtered = selectedCategory === 'SEMUA'
-                ? framesList
-                : framesList.filter((f) => String(f.id_categories ?? f.category_id ?? '') === selectedCategory);
+                ? layoutMatched
+                : layoutMatched.filter((f) => String(f.id_categories ?? f.category_id ?? '') === selectedCategory);
 
             if (!filtered.length) {
-                grid.innerHTML = '<div class="text-xs text-slate-400 col-span-full py-8 text-center bg-white rounded-2xl border border-slate-200">Belum ada frame aktif pada kategori ini.</div>';
+                grid.innerHTML = `<div class="text-xs text-slate-400 col-span-full py-6 text-center bg-slate-50 rounded-xl border border-slate-200">Belum ada frame untuk layout ${selectedLayout?.label || ''}.</div>`;
                 return;
             }
 
             grid.innerHTML = '';
             filtered.forEach((frame) => {
                 const fid = getFrameId(frame);
-                const slots = detectSlots(frame);
                 const isSelected = selectedFrame && String(getFrameId(selectedFrame)) === String(fid);
                 const imgUrl = resolveAssetUrl(frame);
-                const badgeText = (frame.category_name || frame.layout || 'FRAME').toUpperCase();
 
                 const card = document.createElement('button');
                 card.type = 'button';
                 card.onclick = () => selectFrame(fid);
-                card.className = `text-left rounded-2xl p-4 bg-white transition border-2 flex flex-col justify-between gap-4 cursor-pointer ${
+                card.className = `text-left rounded-xl p-2 bg-white transition border-2 flex flex-col justify-between gap-1.5 cursor-pointer ${
                     isSelected ? 'border-[#0a1e5e] ring-2 ring-[#0a1e5e]/15' : 'border-slate-200 hover:border-slate-300'
                 }`;
 
                 card.innerHTML = `
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0a1e5e] text-white">${badgeText}</span>
-                            <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                                isSelected ? 'bg-[#0a1e5e] text-white' : 'border border-slate-300 text-transparent'
-                            }">&#10003;</span>
-                        </div>
-                        <div class="h-36 rounded-xl bg-slate-100 border border-slate-200/70 flex items-center justify-center overflow-hidden">
-                            ${imgUrl
-                                ? `<img src="${imgUrl}" alt="${frame.name || 'Frame'}" class="w-full h-full object-contain">`
-                                : `<span class="text-xs font-semibold text-slate-500">${frame.name || `Frame #${fid}`}</span>`
-                            }
-                        </div>
+                    <div class="h-20 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden">
+                        ${imgUrl
+                            ? `<img src="${imgUrl}" alt="${frame.name || 'Frame'}" class="w-full h-full object-contain">`
+                            : `<span class="text-[10px] font-semibold text-slate-500">${frame.name || `Frame #${fid}`}</span>`
+                        }
                     </div>
-                    <div>
-                        <div class="font-bold text-sm text-slate-900 truncate">${frame.name || `Frame #${fid}`}</div>
-                        <div class="text-xs text-slate-500 mt-0.5">${slots} foto &bull; ${frame.layout || 'Format studio'}</div>
-                    </div>
+                    <div class="font-bold text-[11px] text-slate-900 truncate">${frame.name || `Frame #${fid}`}</div>
                 `;
                 grid.appendChild(card);
             });
         }
 
-        function resetSessionPhotos() {
-            rawCapturedBlobs = [];
-            workingPhotoBlobs = [];
-            activePhotoToken = null;
-            uploadedGalleryBgFile = null;
-            document.getElementById('selectedGalleryBgName').textContent = 'Belum ada file galeri dipilih';
-            document.getElementById('aiStatusBanner').classList.add('hidden');
-            renderSlots();
-            syncAiPanelVisibility();
-        }
-
         function selectFrame(id) {
-            const found = framesList.find((f) => String(getFrameId(f)) === String(id));
+            const layoutMatched = getFramesForActiveLayout();
+            const found = layoutMatched.find((f) => String(getFrameId(f)) === String(id));
             if (!found) return;
             selectedFrame = found;
-
-            const slots = detectSlots(found);
-            const name = found.name || `Frame #${getFrameId(found)}`;
-
-            document.getElementById('selectedFrameTitle').textContent = name;
-            document.getElementById('selectedFrameDesc').textContent = `${slots}x pengambilan foto • Durasi sesi estimasi: 2 menit`;
-            document.getElementById('selectedFrameSlotsBadge').textContent = `${slots}x`;
-            document.getElementById('presetNameLabel').textContent = name;
-            document.getElementById('activePresetPill').classList.remove('hidden');
-            document.getElementById('btnNextToStep2').disabled = false;
-
-            resetSessionPhotos();
+            document.getElementById('selectedFrameLabel').textContent = found.name || `Frame #${getFrameId(found)}`;
             renderFrames();
+        }
+
+        async function recomposeExistingSegmentedPhotos() {
+            if (segmentedTransparentBlobs.length !== rawCapturedBlobs.length) return;
+            const recomposed = [];
+            for (let i = 0; i < segmentedTransparentBlobs.length; i++) {
+                const comp = await compositeSegmentedWithBackground(segmentedTransparentBlobs[i]);
+                recomposed.push(comp || segmentedTransparentBlobs[i]);
+            }
+            workingPhotoBlobs = recomposed;
+            renderSlots();
         }
 
         function renderVirtualBg() {
@@ -651,12 +958,20 @@
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.onclick = () => {
+                btn.onclick = async () => {
                     uploadedGalleryBgFile = null;
                     document.getElementById('galleryBgFileInput').value = '';
+                    document.getElementById('btnClearGalleryBg').classList.add('hidden');
                     document.getElementById('selectedGalleryBgName').textContent = 'Belum ada file galeri dipilih';
                     selectedBgId = bid;
                     renderVirtualBg();
+
+                    if (bid === null) {
+                        workingPhotoBlobs = [...rawCapturedBlobs];
+                        renderSlots();
+                    } else if (segmentedTransparentBlobs.length === rawCapturedBlobs.length) {
+                        await recomposeExistingSegmentedPhotos();
+                    }
                 };
                 btn.className = `rounded-xl p-1.5 border text-center transition cursor-pointer ${
                     active ? 'border-amber-500 ring-2 ring-amber-400/40 bg-amber-50/40' : 'border-slate-200 bg-white hover:border-slate-300'
@@ -672,51 +987,89 @@
             });
         }
 
+        function getActiveDisplayBlobs() {
+            const total = getActiveSlotCount();
+            return workingPhotoBlobs.length === total ? workingPhotoBlobs : rawCapturedBlobs;
+        }
+
         function renderSlots() {
             const container = document.getElementById('photoSlotsContainer');
-            const total = detectSlots(selectedFrame);
-            const hasWorking = workingPhotoBlobs.length === total;
-            const displayBlobs = hasWorking ? workingPhotoBlobs : rawCapturedBlobs;
+            const total = getActiveSlotCount();
+            const displayBlobs = getActiveDisplayBlobs();
 
             container.innerHTML = '';
 
             for (let i = 0; i < total; i++) {
                 const blob = displayBlobs[i];
-                const box = document.createElement('button');
-                box.type = 'button';
-                box.title = `Upload foto untuk Slot ${i + 1}`;
-                box.className = 'group relative h-20 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 hover:border-[#0a1e5e]/50 flex flex-col items-center justify-center overflow-hidden text-center cursor-pointer transition';
-
-                box.addEventListener('click', () => {
-                    targetUploadSlotIndex = i;
-                    document.getElementById('singleSlotFileInput').click();
-                });
+                const wrapper = document.createElement('div');
+                wrapper.className = 'group relative aspect-[4/3] rounded-xl bg-slate-50 border border-slate-200 overflow-hidden flex flex-col items-center justify-center';
 
                 if (blob) {
                     const url = URL.createObjectURL(blob);
-                    box.innerHTML = `
-                        <img src="${url}" alt="Slot ${i + 1}" class="w-full h-full object-cover">
-                        <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold">Slot ${i + 1}</span>
+                    wrapper.innerHTML = `
+                        <button type="button" data-full class="w-full h-full block cursor-pointer" title="Klik untuk melihat ukuran penuh">
+                            <img src="${url}" alt="Preview Foto ${i + 1}" class="w-full h-full object-cover">
+                        </button>
+                        <span class="pointer-events-none absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">Foto ${i + 1}</span>
+                        <button type="button" data-replace class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-white/95 hover:bg-white text-slate-800 border border-slate-200 text-[10px] font-bold cursor-pointer">
+                            Ganti
+                        </button>
                     `;
+                    wrapper.querySelector('[data-full]').addEventListener('click', () => {
+                        openPhotoLightbox(blob, i);
+                    });
+                    wrapper.querySelector('[data-replace]').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        targetUploadSlotIndex = i;
+                        document.getElementById('singleSlotFileInput').click();
+                    });
                 } else {
-                    box.innerHTML = `<span class="text-sm font-bold text-slate-600">${i + 1}</span><span class="text-[10px] text-slate-400">SLOT ${i + 1}</span>`;
+                    const emptyBtn = document.createElement('button');
+                    emptyBtn.type = 'button';
+                    emptyBtn.className = 'w-full h-full flex flex-col items-center justify-center hover:bg-blue-50/60 transition cursor-pointer';
+                    emptyBtn.innerHTML = `<span class="text-base font-extrabold text-slate-600">${i + 1}</span><span class="text-[10px] font-semibold text-slate-400">SLOT ${i + 1}</span>`;
+                    emptyBtn.addEventListener('click', () => {
+                        targetUploadSlotIndex = i;
+                        document.getElementById('singleSlotFileInput').click();
+                    });
+                    wrapper.appendChild(emptyBtn);
                 }
-                container.appendChild(box);
+
+                container.appendChild(wrapper);
             }
 
             const filled = countFilledSlots();
             document.getElementById('slotCounterText').textContent = `${filled}/${total} Terisi`;
-
-            const instr = document.getElementById('slotInstructionText');
-            if (allSlotsCompleted()) {
-                instr.textContent = 'Semua foto selesai diambil. Fitur AI bersifat opsional sebelum lanjut ke hasil.';
-                instr.className = 'text-[11px] text-emerald-700 font-medium';
-            } else {
-                instr.textContent = `Ambil ${total - filled} foto lagi hingga semua slot terisi.`;
-                instr.className = 'text-[11px] text-slate-400';
-            }
-
+            renderStep4PreviewList();
             syncAiPanelVisibility();
+        }
+
+        function renderStep4PreviewList() {
+            const container = document.getElementById('step4PhotoPreviewList');
+            if (!container) return;
+            const total = getActiveSlotCount();
+            const displayBlobs = getActiveDisplayBlobs();
+
+            container.innerHTML = '';
+            for (let i = 0; i < total; i++) {
+                const blob = displayBlobs[i];
+                const box = document.createElement('div');
+                box.className = 'relative aspect-[4/3] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center';
+
+                if (blob) {
+                    const url = URL.createObjectURL(blob);
+                    box.innerHTML = `
+                        <button type="button" class="w-full h-full block cursor-pointer" title="Klik untuk melihat ukuran penuh">
+                            <img src="${url}" alt="Foto ${i + 1}" class="w-full h-full object-cover">
+                        </button>
+                        <span class="pointer-events-none absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">Foto ${i + 1}</span>
+                    `;
+                    box.querySelector('button').addEventListener('click', () => openPhotoLightbox(blob, i));
+                } else {
+                    box.innerHTML = `<span class="text-xs text-slate-400">Kosong</span>`;
+                }
+                container.appendChild(box);
+            }
         }
 
         async function initWebcam() {
@@ -752,7 +1105,7 @@
                     });
                     if (currentVal) select.value = currentVal;
                 }
-            } catch (e) {
+            } catch (_) {
                 statusText.textContent = 'Izin kamera belum aktif — gunakan Pilih File Foto';
             }
         }
@@ -818,138 +1171,171 @@
             ctx.restore();
         }
 
+        /**
+         * Deteksi otomatis kotak lubang transparan (alpha < 30) di dalam PNG frame
+         * sehingga ukuran & posisi foto selalu pas dengan lubang bingkai.
+         */
         function detectFrameSlotsAccurate(frameImg, expectedCount) {
-            const w = frameImg.naturalWidth || 600;
-            const h = frameImg.naturalHeight || 1200;
+            const origW = frameImg.naturalWidth || 600;
+            const origH = frameImg.naturalHeight || 1200;
+            const count = Math.max(1, expectedCount || 3);
 
             try {
-                const probe = document.createElement('canvas');
-                const scale = Math.min(1, 360 / w);
-                const pw = Math.max(10, Math.round(w * scale));
-                const ph = Math.max(10, Math.round(h * scale));
-                probe.width = pw;
-                probe.height = ph;
+                const maxScan = 360;
+                const scale = Math.min(1, maxScan / Math.max(origW, origH));
+                const sw = Math.max(20, Math.round(origW * scale));
+                const sh = Math.max(20, Math.round(origH * scale));
 
-                const pctx = probe.getContext('2d', { willReadFrequently: true });
-                pctx.drawImage(frameImg, 0, 0, pw, ph);
-                const { data } = pctx.getImageData(0, 0, pw, ph);
+                const scanCanvas = document.createElement('canvas');
+                scanCanvas.width = sw;
+                scanCanvas.height = sh;
+                const sctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+                sctx.drawImage(frameImg, 0, 0, sw, sh);
 
-                const isTransparent = (x, y) => {
-                    if (x < 0 || y < 0 || x >= pw || y >= ph) return false;
-                    return data[(y * pw + x) * 4 + 3] < 80;
+                const data = sctx.getImageData(0, 0, sw, sh).data;
+                const totalPx = sw * sh;
+                const isTransparent = new Uint8Array(totalPx);
+                for (let i = 0; i < totalPx; i++) {
+                    if (data[i * 4 + 3] < 35) {
+                        isTransparent[i] = 1;
+                    }
+                }
+
+                // Tandai area transparan yang menyentuh pinggir luar kanvas (bukan lubang foto di dalam frame)
+                const outside = new Uint8Array(totalPx);
+                const queue = new Int32Array(totalPx);
+                let qHead = 0;
+                let qTail = 0;
+
+                const pushOutside = (idx) => {
+                    if (isTransparent[idx] && !outside[idx]) {
+                        outside[idx] = 1;
+                        queue[qTail++] = idx;
+                    }
                 };
 
-                const midX0 = Math.round(pw * 0.38);
-                const midX1 = Math.round(pw * 0.62);
-                const midWidth = Math.max(1, midX1 - midX0 + 1);
-
-                let contentTop = 0;
-                for (let y = 0; y < ph; y++) {
-                    let opaque = 0;
-                    for (let x = midX0; x <= midX1; x++) if (!isTransparent(x, y)) opaque++;
-                    if (opaque / midWidth > 0.5) { contentTop = y; break; }
+                for (let x = 0; x < sw; x++) {
+                    pushOutside(x);
+                    pushOutside((sh - 1) * sw + x);
+                }
+                for (let y = 0; y < sh; y++) {
+                    pushOutside(y * sw);
+                    pushOutside(y * sw + (sw - 1));
                 }
 
-                let contentBottom = ph - 1;
-                for (let y = ph - 1; y >= 0; y--) {
-                    let opaque = 0;
-                    for (let x = midX0; x <= midX1; x++) if (!isTransparent(x, y)) opaque++;
-                    if (opaque / midWidth > 0.5) { contentBottom = y; break; }
+                while (qHead < qTail) {
+                    const idx = queue[qHead++];
+                    const x = idx % sw;
+                    const y = (idx - x) / sw;
+                    if (x > 0) pushOutside(idx - 1);
+                    if (x + 1 < sw) pushOutside(idx + 1);
+                    if (y > 0) pushOutside(idx - sw);
+                    if (y + 1 < sh) pushOutside(idx + sw);
                 }
 
-                const bands = [];
-                let inBand = false;
-                let bandStart = 0;
+                // Cari komponen lubang transparan di bagian dalam bingkai
+                const visited = new Uint8Array(totalPx);
+                const holes = [];
 
-                for (let y = contentTop; y <= contentBottom; y++) {
-                    let trans = 0;
-                    for (let x = midX0; x <= midX1; x++) if (isTransparent(x, y)) trans++;
-                    const open = (trans / midWidth) > 0.6;
+                for (let i = 0; i < totalPx; i++) {
+                    if (!isTransparent[i] || outside[i] || visited[i]) continue;
 
-                    if (open && !inBand) {
-                        inBand = true;
-                        bandStart = y;
-                    } else if (!open && inBand) {
-                        inBand = false;
-                        if (y - bandStart >= ph * 0.05) {
-                            bands.push({ y0: bandStart, y1: y - 1 });
-                        }
-                    }
-                }
-                if (inBand && (contentBottom - bandStart) >= ph * 0.05) {
-                    bands.push({ y0: bandStart, y1: contentBottom });
-                }
+                    qHead = 0;
+                    qTail = 0;
+                    visited[i] = 1;
+                    queue[qTail++] = i;
 
-                if (bands.length > 0) {
-                    const centerX = Math.round(pw * 0.5);
-                    const rects = [];
+                    let minX = sw, maxX = 0, minY = sh, maxY = 0;
+                    let area = 0;
 
-                    for (const b of bands) {
-                        const midY = Math.round((b.y0 + b.y1) / 2);
+                    while (qHead < qTail) {
+                        const idx = queue[qHead++];
+                        const x = idx % sw;
+                        const y = (idx - x) / sw;
+                        area++;
 
-                        let leftEdge = centerX;
-                        while (leftEdge > 0 && isTransparent(leftEdge - 1, midY)) leftEdge--;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
 
-                        let rightEdge = centerX;
-                        while (rightEdge < pw - 1 && isTransparent(rightEdge + 1, midY)) rightEdge++;
-
-                        let splitX = -1;
-                        for (let x = leftEdge + 4; x <= rightEdge - 4; x++) {
-                            if (!isTransparent(x, midY)) {
-                                splitX = x;
-                                break;
+                        const neighbors = [
+                            x > 0 ? idx - 1 : -1,
+                            x + 1 < sw ? idx + 1 : -1,
+                            y > 0 ? idx - sw : -1,
+                            y + 1 < sh ? idx + sw : -1,
+                        ];
+                        for (const n of neighbors) {
+                            if (n >= 0 && isTransparent[n] && !outside[n] && !visited[n]) {
+                                visited[n] = 1;
+                                queue[qTail++] = n;
                             }
                         }
-
-                        const bleed = 2;
-                        if (splitX !== -1) {
-                            let leftEnd = splitX - 1;
-                            let rightStart = splitX + 1;
-                            while (rightStart < pw - 1 && !isTransparent(rightStart, midY)) rightStart++;
-                            let rightEnd = rightStart;
-                            while (rightEnd < pw - 1 && isTransparent(rightEnd + 1, midY)) rightEnd++;
-
-                            rects.push({
-                                x: Math.max(0, leftEdge / scale - bleed),
-                                y: Math.max(0, b.y0 / scale - bleed),
-                                w: Math.max(20, (leftEnd - leftEdge) / scale + bleed * 2),
-                                h: Math.max(20, (b.y1 - b.y0) / scale + bleed * 2),
-                            });
-                            rects.push({
-                                x: Math.max(0, rightStart / scale - bleed),
-                                y: Math.max(0, b.y0 / scale - bleed),
-                                w: Math.max(20, (rightEnd - rightStart) / scale + bleed * 2),
-                                h: Math.max(20, (b.y1 - b.y0) / scale + bleed * 2),
-                            });
-                        } else {
-                            rects.push({
-                                x: Math.max(0, leftEdge / scale - bleed),
-                                y: Math.max(0, b.y0 / scale - bleed),
-                                w: Math.max(20, (rightEdge - leftEdge) / scale + bleed * 2),
-                                h: Math.max(20, (b.y1 - b.y0) / scale + bleed * 2),
-                            });
-                        }
                     }
 
-                    if (rects.length > 0) return rects;
+                    const bw = maxX - minX + 1;
+                    const bh = maxY - minY + 1;
+                    // Abaikan lubang kecil dekorasi (< 1.2% luas frame)
+                    if (area >= totalPx * 0.012 && bw >= sw * 0.12 && bh >= sh * 0.06) {
+                        const pad = 2 / scale; // sedikit overlap 2px agar tidak ada celah putih tipis
+                        holes.push({
+                            x: Math.max(0, minX / scale - pad),
+                            y: Math.max(0, minY / scale - pad),
+                            w: Math.min(origW, bw / scale + pad * 2),
+                            h: Math.min(origH, bh / scale + pad * 2),
+                            area,
+                        });
+                    }
                 }
-            } catch (_) {}
 
-            const count = Math.max(1, expectedCount || 3);
-            const slotX = w * 0.21;
-            const slotW = w * 0.58;
-            const topStart = h * 0.195;
-            const bottomEnd = h * 0.785;
-            const areaH = Math.max(60, bottomEnd - topStart);
-            const gap = count > 1 ? Math.min(24, areaH * 0.035) : 0;
-            const slotH = (areaH - gap * (count - 1)) / count;
+                if (holes.length >= count) {
+                    // Ambil kandidat lubang terbesar sejumlah slot, lalu urutkan baris (atas->bawah) & kolom (kiri->kanan)
+                    const topHoles = holes
+                        .sort((a, b) => b.area - a.area)
+                        .slice(0, count);
 
-            return Array.from({ length: count }, (_, i) => ({
-                x: slotX,
-                y: topStart + i * (slotH + gap),
-                w: slotW,
-                h: slotH,
-            }));
+                    const rowTolerance = origH * 0.06;
+                    topHoles.sort((a, b) => {
+                        if (Math.abs(a.y - b.y) > rowTolerance) {
+                            return a.y - b.y;
+                        }
+                        return a.x - b.x;
+                    });
+
+                    return topHoles;
+                }
+            } catch (_) {
+                // Jika gambar terkena CORS tainting, lanjutkan ke fallback grid proporsional
+            }
+
+            // Fallback proporsional jika PNG tidak memiliki lubang alpha
+            const cols = selectedLayout?.cols || 1;
+            const rows = selectedLayout?.rows || count;
+            const marginX = origW * 0.12;
+            const topStart = origH * 0.14;
+            const bottomEnd = origH * 0.85;
+            const areaW = Math.max(80, origW - marginX * 2);
+            const areaH = Math.max(80, bottomEnd - topStart);
+
+            const gapX = cols > 1 ? Math.min(18, areaW * 0.03) : 0;
+            const gapY = rows > 1 ? Math.min(18, areaH * 0.03) : 0;
+
+            const cellW = (areaW - gapX * (cols - 1)) / cols;
+            const cellH = (areaH - gapY * (rows - 1)) / rows;
+
+            const rects = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (rects.length >= count) break;
+                    rects.push({
+                        x: marginX + c * (cellW + gapX),
+                        y: topStart + r * (cellH + gapY),
+                        w: cellW,
+                        h: cellH,
+                    });
+                }
+            }
+            return rects;
         }
 
         async function compositeSegmentedWithBackground(transparentPngBlob) {
@@ -988,6 +1374,32 @@
             }
         }
 
+        function resolveSegmentedUrlFromJson(json) {
+            if (!json || typeof json !== 'object') return null;
+            const candidate =
+                json.segmented_url ||
+                json.segmented_image_url ||
+                json.image_url ||
+                json.url ||
+                json.data?.segmented_url ||
+                json.data?.segmented_image_url ||
+                json.data?.image_url ||
+                json.data?.url ||
+                null;
+
+            if (!candidate) return null;
+            if (/^https?:\/\//i.test(candidate)) {
+                try {
+                    const parsed = new URL(candidate);
+                    if (['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname)) {
+                        return `${ORIGIN_BASE}${parsed.pathname}${parsed.search}`;
+                    }
+                } catch (_) {}
+                return candidate;
+            }
+            return `${STORAGE_BASE}/${String(candidate).replace(/^\/?(storage\/)?/, '')}`;
+        }
+
         async function requestSegmentSession(photoBlob, { skipAi = false } = {}) {
             const segFd = new FormData();
             segFd.append('photo', photoBlob, 'capture.png');
@@ -1024,14 +1436,65 @@
                 activePhotoToken = token;
             }
 
+            // Jika server mengembalikan JSON berisi URL PNG transparan, ambil blob-nya
+            if (!segBlob && segJson && !skipAi) {
+                const segUrl = resolveSegmentedUrlFromJson(segJson);
+                if (segUrl) {
+                    const imgRes = await apiFetch(segUrl).catch(() => null);
+                    if (imgRes && imgRes.ok) {
+                        segBlob = await imgRes.blob().catch(() => null);
+                    }
+                }
+            }
+
             return { token, blob: segBlob, json: segJson };
+        }
+
+        async function applyAiBackgroundToAllPhotos({ silentSuccess = false } = {}) {
+            if (!allSlotsCompleted()) return;
+            const btn = document.getElementById('btnProcessRemoveBg');
+            btn.disabled = true;
+            btn.textContent = 'Memproses...';
+            setAiBanner('Memisahkan subjek foto & menggabungkan dengan background pilihan...');
+
+            try {
+                const transparentList = [];
+                const processed = [];
+
+                for (let i = 0; i < rawCapturedBlobs.length; i++) {
+                    const { blob, token } = await requestSegmentSession(rawCapturedBlobs[i], { skipAi: false });
+                    if (token) activePhotoToken = token;
+
+                    if (blob) {
+                        transparentList.push(blob);
+                        const composited = await compositeSegmentedWithBackground(blob);
+                        processed.push(composited || blob);
+                    } else {
+                        transparentList.push(rawCapturedBlobs[i]);
+                        processed.push(rawCapturedBlobs[i]);
+                    }
+                }
+
+                segmentedTransparentBlobs = transparentList;
+                workingPhotoBlobs = processed;
+                renderSlots();
+
+                if (!silentSuccess) {
+                    setAiBanner('Hapus BG & background selesai diterapkan pada preview foto.');
+                }
+            } catch (err) {
+                setAiBanner(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Terapkan Hapus BG & Background';
+            }
         }
 
         document.getElementById('btnStartAutoCapture').addEventListener('click', async () => {
             const video = document.getElementById('webcamVideo');
             const statusText = document.getElementById('cameraStatusText');
             const btn = document.getElementById('btnStartAutoCapture');
-            const totalSlots = detectSlots(selectedFrame);
+            const totalSlots = getActiveSlotCount();
 
             if (!webcamStream || video.classList.contains('hidden')) {
                 alert('Kamera belum aktif. Silakan izinkan kamera atau klik "Pilih File Foto".');
@@ -1040,6 +1503,7 @@
 
             btn.disabled = true;
             rawCapturedBlobs = [];
+            segmentedTransparentBlobs = [];
             workingPhotoBlobs = [];
             activePhotoToken = null;
             renderSlots();
@@ -1059,7 +1523,7 @@
                     workingPhotoBlobs = [...rawCapturedBlobs];
                     renderSlots();
                 }
-                statusText.textContent = 'Semua foto selesai — pilih fitur AI (opsional) atau lanjut ke hasil';
+                statusText.textContent = 'Semua foto selesai — lanjut ke pilih Frame & Background';
             } catch (err) {
                 statusText.textContent = 'Terjadi kendala saat mengambil foto';
                 alert(err.message);
@@ -1071,7 +1535,7 @@
         document.getElementById('fallbackFileInput').addEventListener('change', (e) => {
             const files = Array.from(e.target.files || []);
             if (!files.length) return;
-            const totalSlots = detectSlots(selectedFrame);
+            const totalSlots = getActiveSlotCount();
 
             if (allSlotsCompleted() && files.length === totalSlots) {
                 rawCapturedBlobs = files.slice(0, totalSlots);
@@ -1084,12 +1548,13 @@
                 }
             }
 
+            segmentedTransparentBlobs = [];
             workingPhotoBlobs = [];
             activePhotoToken = null;
             renderSlots();
 
             document.getElementById('cameraStatusText').textContent = allSlotsCompleted()
-                ? 'Semua foto selesai — pilih fitur AI (opsional) atau lanjut ke hasil'
+                ? 'Semua foto selesai — lanjut ke pilih Frame & Background'
                 : `Terisi ${countFilledSlots()} dari ${totalSlots} slot`;
             e.target.value = '';
         });
@@ -1097,16 +1562,17 @@
         document.getElementById('singleSlotFileInput').addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
-            const totalSlots = detectSlots(selectedFrame);
+            const totalSlots = getActiveSlotCount();
             const idx = Math.min(Math.max(0, targetUploadSlotIndex), totalSlots - 1);
 
             rawCapturedBlobs[idx] = file;
+            segmentedTransparentBlobs = [];
             workingPhotoBlobs = [];
             activePhotoToken = null;
             renderSlots();
 
             document.getElementById('cameraStatusText').textContent = allSlotsCompleted()
-                ? 'Semua foto selesai — pilih fitur AI (opsional) atau lanjut ke hasil'
+                ? 'Semua foto selesai — lanjut ke pilih Frame & Background'
                 : `Slot ${idx + 1} diperbarui (${countFilledSlots()}/${totalSlots} terisi)`;
             e.target.value = '';
         });
@@ -1116,55 +1582,35 @@
             document.getElementById('cameraStatusText').textContent = 'Slot foto direset — silakan ambil foto ulang';
         });
 
-        document.getElementById('btnChooseRemoveBg').addEventListener('click', () => {
-            if (!allSlotsCompleted()) return;
-            const panel = document.getElementById('removeBgPanel');
-            panel.classList.toggle('hidden');
-            if (!panel.classList.contains('hidden')) {
-                renderVirtualBg();
-                setAiBanner('Pilih background atau upload dari galeri, lalu tekan "Proses Hapus BG Sekarang".');
-            }
-        });
-
-        document.getElementById('galleryBgFileInput').addEventListener('change', (e) => {
+        document.getElementById('galleryBgFileInput').addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             uploadedGalleryBgFile = file;
             selectedBgId = null;
             document.getElementById('selectedGalleryBgName').textContent = `Galeri: ${file.name}`;
+            document.getElementById('btnClearGalleryBg').classList.remove('hidden');
+            renderVirtualBg();
+
+            if (allSlotsCompleted()) {
+                if (segmentedTransparentBlobs.length === rawCapturedBlobs.length) {
+                    await recomposeExistingSegmentedPhotos();
+                    setAiBanner(`Background galeri "${file.name}" diterapkan.`);
+                } else {
+                    await applyAiBackgroundToAllPhotos();
+                }
+            }
+        });
+
+        document.getElementById('btnClearGalleryBg').addEventListener('click', () => {
+            uploadedGalleryBgFile = null;
+            document.getElementById('galleryBgFileInput').value = '';
+            document.getElementById('selectedGalleryBgName').textContent = 'Belum ada file galeri dipilih';
+            document.getElementById('btnClearGalleryBg').classList.add('hidden');
             renderVirtualBg();
         });
 
-        document.getElementById('btnProcessRemoveBg').addEventListener('click', async () => {
-            if (!allSlotsCompleted()) return;
-            const btn = document.getElementById('btnProcessRemoveBg');
-            btn.disabled = true;
-            btn.textContent = 'Memproses Hapus BG...';
-            setAiBanner('Mengirim foto ke layanan AI u2net & menggabungkan background...');
-
-            try {
-                const processed = [];
-                for (let i = 0; i < rawCapturedBlobs.length; i++) {
-                    const { blob, token } = await requestSegmentSession(rawCapturedBlobs[i], { skipAi: false });
-                    if (token) activePhotoToken = token;
-
-                    if (blob) {
-                        const composited = await compositeSegmentedWithBackground(blob);
-                        processed.push(composited || blob);
-                    } else {
-                        processed.push(rawCapturedBlobs[i]);
-                    }
-                }
-
-                workingPhotoBlobs = processed;
-                renderSlots();
-                setAiBanner('Hapus BG & background selesai diterapkan pada semua foto.');
-            } catch (err) {
-                setAiBanner(err.message, 'error');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Proses Hapus BG Sekarang';
-            }
+        document.getElementById('btnProcessRemoveBg').addEventListener('click', () => {
+            applyAiBackgroundToAllPhotos({ silentSuccess: false });
         });
 
         document.getElementById('btnTriggerEnhance').addEventListener('click', async () => {
@@ -1172,8 +1618,8 @@
             const sourceList = workingPhotoBlobs.length === rawCapturedBlobs.length ? workingPhotoBlobs : rawCapturedBlobs;
             const btn = document.getElementById('btnTriggerEnhance');
             btn.disabled = true;
-            btn.textContent = 'Meningkatkan Resolusi...';
-            setAiBanner('Sedang memproses peningkatan resolusi & ketajaman foto...');
+            btn.textContent = 'Memproses...';
+            setAiBanner('Sedang meningkatkan resolusi & ketajaman foto...');
 
             try {
                 const enhanced = [];
@@ -1215,8 +1661,8 @@
             const canvas = document.getElementById('finalCanvas');
             const ctx = canvas.getContext('2d');
 
-            const photosToDraw = workingPhotoBlobs.length ? workingPhotoBlobs : rawCapturedBlobs;
-            const totalSlots = detectSlots(selectedFrame);
+            const photosToDraw = getActiveDisplayBlobs();
+            const totalSlots = getActiveSlotCount();
             const frameUrl = resolveAssetUrl(selectedFrame);
 
             let frameImg = null;
@@ -1235,8 +1681,6 @@
                 canvas.height = Math.max(300, Math.round(frameImg.naturalHeight * scaleRatio));
 
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                 const rawSlots = detectFrameSlotsAccurate(frameImg, totalSlots);
                 const slotsRect = rawSlots.map((r) => ({
@@ -1264,7 +1708,7 @@
             }
 
             canvas.width = targetW;
-            canvas.height = totalSlots === 3 ? 1200 : 800;
+            canvas.height = totalSlots > 4 ? 1400 : 1200;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1352,7 +1796,9 @@
         });
 
         (async () => {
-            const grid = document.getElementById('framesGrid');
+            renderLayoutCards();
+            selectLayout('strip_3');
+            showStep(1);
 
             try {
                 const [catJson, frameJson, bgJson] = await Promise.all([
@@ -1375,23 +1821,12 @@
                 }
 
                 renderCategoryTabs();
-
-                if (!frameJson) {
-                    if (grid) {
-                        grid.innerHTML = '<div class="text-xs text-rose-600 col-span-full py-8 text-center bg-white rounded-2xl border border-rose-200">Gagal mengambil data frame dari server.</div>';
-                    }
-                } else if (framesList.length > 0) {
-                    selectFrame(getFrameId(framesList[0]));
-                } else {
-                    renderFrames();
-                }
-
+                syncSelectedFrameToLayout();
+                renderFrames();
                 renderVirtualBg();
                 syncAiPanelVisibility();
             } catch (_) {
-                if (grid) {
-                    grid.innerHTML = '<div class="text-xs text-rose-600 col-span-full py-8 text-center bg-white rounded-2xl border border-rose-200">Terjadi kesalahan saat memuat frame.</div>';
-                }
+                renderFrames();
             }
         })();
     </script>

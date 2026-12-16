@@ -13,7 +13,7 @@ class FrameController extends Controller
 {
     use ManagesCatalogAssets;
 
-    private const ALLOWED_LAYOUTS = ['single', 'strip_2', 'strip_3', 'grid_2x2', 'polaroid'];
+    private const ALLOWED_LAYOUTS = ['single', 'strip_2', 'strip_3', 'grid_2x2', 'grid_3x2', 'grid_4x2'];
 
     // GET /api/frames?search=&category= (Publik: hanya is_active = true)
     public function index(Request $request)

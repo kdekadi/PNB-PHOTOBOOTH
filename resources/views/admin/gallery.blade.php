@@ -30,11 +30,20 @@
         openLightbox,
     } = window.AdminStudio;
 
+    let currentTotalCount = 0;
+
+    function clearAdminCache() {
+        if (typeof window.AdminStudio.invalidateCache === 'function') {
+            window.AdminStudio.invalidateCache();
+        }
+    }
+
     function getAuthToken() {
         if (window.AdminStudio?.getToken) {
             return window.AdminStudio.getToken();
         }
-        return localStorage.getItem('admin_token')
+        return localStorage.getItem('pnb_admin_token')
+            || localStorage.getItem('admin_token')
             || localStorage.getItem('auth_token')
             || localStorage.getItem('token')
             || null;
@@ -86,79 +95,16 @@
         ];
     }
 
-    async function deletePhotoResult(id, buttonEl, cardEl) {
-        const confirmed = window.confirm(`Yakin ingin menghapus hasil foto #${id}? Data dan file terkait akan dihapus.`);
-        if (!confirmed) return;
-
-        const originalText = buttonEl.textContent;
-        buttonEl.disabled = true;
-        buttonEl.textContent = 'Menghapus...';
-
-        const urls = resolveDeleteUrls(id);
-        let lastError = 'Gagal menghapus hasil foto.';
-        let deleted = false;
-
-        for (const url of urls) {
-            try {
-                const res = await fetch(url, {
-                    method: 'DELETE',
-                    headers: buildHeaders(true),
-                    credentials: 'same-origin',
-                });
-
-                if (res.status === 404 && urls.length > 1) {
-                    continue;
-                }
-
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    lastError = data.message || `Gagal menghapus hasil foto (HTTP ${res.status}).`;
-                    break;
-                }
-
-                deleted = true;
-                break;
-            } catch (_) {
-                lastError = 'Terjadi gangguan jaringan saat menghapus hasil foto.';
-            }
-        }
-
-        if (!deleted) {
-            buttonEl.disabled = false;
-            buttonEl.textContent = originalText;
-            showFeedback(lastError, 'error');
-            return;
-        }
-
-        cardEl.remove();
-
+    function renderGallery(json) {
         const grid = document.getElementById('gallery-grid');
-        const remainingCards = grid.querySelectorAll('[data-photo-card]').length;
-        document.getElementById('gallery-count').textContent = `${remainingCards} foto`;
-
-        if (remainingCards === 0) {
-            grid.innerHTML = '<div class="text-sm text-slate-400 col-span-full py-12 text-center">Belum ada foto publik di galeri.</div>';
-        }
-
-        showFeedback(`Hasil foto #${id} berhasil dihapus.`, 'success');
-    }
-
-    async function loadGallery() {
-        const res = await fetch(ENDPOINTS.gallery, {
-            headers: buildHeaders(false),
-            credentials: 'same-origin',
-        }).catch(() => null);
-
-        const grid = document.getElementById('gallery-grid');
-
-        if (!res || !res.ok) {
+        if (!json) {
             grid.innerHTML = '<div class="text-sm text-rose-500 col-span-full py-10 text-center">Gagal memuat galeri.</div>';
             return;
         }
 
-        const json = await res.json().catch(() => ({}));
         const items = unwrapList(json);
-        document.getElementById('gallery-count').textContent = `${json.total ?? items.length} foto`;
+        currentTotalCount = Number(json.total ?? items.length);
+        document.getElementById('gallery-count').textContent = `${currentTotalCount} foto`;
 
         if (!items.length) {
             grid.innerHTML = '<div class="text-sm text-slate-400 col-span-full py-12 text-center">Belum ada foto publik di galeri.</div>';
@@ -211,6 +157,91 @@
 
             grid.appendChild(card);
         });
+    }
+
+    async function deletePhotoResult(id, buttonEl, cardEl) {
+        const confirmed = window.confirm(`Yakin ingin menghapus hasil foto #${id}? Data dan file terkait akan dihapus.`);
+        if (!confirmed) return;
+
+        const originalText = buttonEl.textContent;
+        buttonEl.disabled = true;
+        buttonEl.textContent = 'Menghapus...';
+
+        const urls = resolveDeleteUrls(id);
+        let lastError = 'Gagal menghapus hasil foto.';
+        let deleted = false;
+
+        for (const url of urls) {
+            try {
+                const res = await fetch(url, {
+                    method: 'DELETE',
+                    headers: buildHeaders(true),
+                    credentials: 'same-origin',
+                });
+
+                if (res.status === 404 && urls.length > 1) {
+                    continue;
+                }
+
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    lastError = data.message || `Gagal menghapus hasil foto (HTTP ${res.status}).`;
+                    break;
+                }
+
+                deleted = true;
+                break;
+            } catch (_) {
+                lastError = 'Terjadi gangguan jaringan saat menghapus hasil foto.';
+            }
+        }
+
+        if (!deleted) {
+            buttonEl.disabled = false;
+            buttonEl.textContent = originalText;
+            showFeedback(lastError, 'error');
+            return;
+        }
+
+        clearAdminCache();
+        cardEl.remove();
+
+        const grid = document.getElementById('gallery-grid');
+        const remainingCards = grid.querySelectorAll('[data-photo-card]').length;
+        currentTotalCount = Math.max(0, currentTotalCount - 1);
+        document.getElementById('gallery-count').textContent = `${remainingCards > 0 ? currentTotalCount : 0} foto`;
+
+        if (remainingCards === 0) {
+            grid.innerHTML = '<div class="text-sm text-slate-400 col-span-full py-12 text-center">Belum ada foto publik di galeri.</div>';
+        }
+
+        showFeedback(`Hasil foto #${id} berhasil dihapus.`, 'success');
+    }
+
+    async function loadGallery() {
+        if (typeof window.AdminStudio.cachedFetch === 'function') {
+            const { ok, data } = await window.AdminStudio.cachedFetch(ENDPOINTS.gallery, {
+                ttlMs: 180000,
+                onBackgroundUpdate: (fresh) => {
+                    renderGallery(fresh);
+                },
+            });
+            renderGallery(ok ? data : null);
+            return;
+        }
+
+        const res = await fetch(ENDPOINTS.gallery, {
+            headers: buildHeaders(false),
+            credentials: 'same-origin',
+        }).catch(() => null);
+
+        if (!res || !res.ok) {
+            renderGallery(null);
+            return;
+        }
+
+        const json = await res.json().catch(() => ({}));
+        renderGallery(json);
     }
 
     loadGallery();

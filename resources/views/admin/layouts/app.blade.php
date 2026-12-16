@@ -18,11 +18,12 @@
                 <!-- Brand -->
                 <div class="h-14 px-5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
                     <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zm9 3a3 3 0 100 6 3 3 0 000-6z"/>
-                            </svg>
-                        </span>
+                       <img
+                src="{{ asset('images/logo-pnb-photobooth.png') }}"
+                alt="PNB Photobooth"
+                width="60"
+                height="60"
+            >
                         <span class="font-semibold text-sm text-slate-900 tracking-tight truncate">PNB Photobooth</span>
                     </a>
 
@@ -237,11 +238,8 @@
                 return res;
             }
 
-            async function loadAdminProfile() {
-                const res = await apiFetch(ENDPOINTS.me);
-                if (!res || !res.ok) return;
-                const json = await res.json().catch(() => ({}));
-                const admin = json.data || {};
+            function applyAdminProfile(json) {
+                const admin = json?.data || {};
                 const name = admin.name || 'Admin';
                 const email = admin.email || 'Operator PNB';
 
@@ -298,14 +296,6 @@
             document.getElementById('btn-close-sidebar').addEventListener('click', closeSidebar);
             backdrop.addEventListener('click', closeSidebar);
 
-            document.getElementById('btn-logout').addEventListener('click', async () => {
-                await apiFetch(ENDPOINTS.logout, { method: 'POST' }).catch(() => {});
-                clearAuth();
-                window.location.href = LOGIN_URL;
-            });
-
-            loadAdminProfile();
-
             return {
                 API_BASE,
                 STORAGE_BASE,
@@ -317,7 +307,112 @@
                 unwrapList,
                 resolveAssetImage,
                 openLightbox,
+                clearAuth,
+                applyAdminProfile,
+                loginUrl: LOGIN_URL,
             };
+        })();
+    </script>
+
+    <script>
+        (() => {
+            const PREFIX = 'pnb_admin_cache:';
+
+            function readCache(key) {
+                try {
+                    const raw = sessionStorage.getItem(PREFIX + key);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || Date.now() > parsed.expiresAt) {
+                        sessionStorage.removeItem(PREFIX + key);
+                        return null;
+                    }
+                    return parsed.data;
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            function writeCache(key, data, ttlMs = 180000) {
+                try {
+                    sessionStorage.setItem(PREFIX + key, JSON.stringify({
+                        data,
+                        expiresAt: Date.now() + ttlMs,
+                    }));
+                } catch (_) {}
+            }
+
+            window.AdminStudio.invalidateCache = function (keyOrPrefix = '') {
+                try {
+                    const target = PREFIX + keyOrPrefix;
+                    Object.keys(sessionStorage)
+                        .filter((k) => k.startsWith(target))
+                        .forEach((k) => sessionStorage.removeItem(k));
+                } catch (_) {}
+            };
+
+            window.AdminStudio.cachedFetch = async function (url, options = {}) {
+                const {
+                    ttlMs = 180000,
+                    forceRefresh = false,
+                    onBackgroundUpdate = null,
+                    ...fetchOpts
+                } = options;
+
+                const method = (fetchOpts.method || 'GET').toUpperCase();
+                const cacheKey = `${method}:${url}`;
+                const cached = !forceRefresh && method === 'GET' ? readCache(cacheKey) : null;
+
+                const runRequest = async () => {
+                    const res = await window.AdminStudio.apiFetch(url, {
+                        ...fetchOpts,
+                        headers: {
+                            'Accept': 'application/json',
+                            ...(fetchOpts.headers || {}),
+                        },
+                    });
+
+                    if (!res || !res.ok) {
+                        return { ok: false, status: res ? res.status : 0, data: null };
+                    }
+
+                    const data = await res.json().catch(() => null);
+                    if (data !== null && method === 'GET') {
+                        writeCache(cacheKey, data, ttlMs);
+                    }
+                    return { ok: true, status: res.status, data };
+                };
+
+                if (cached !== null) {
+                    if (typeof onBackgroundUpdate === 'function') {
+                        runRequest().then((fresh) => {
+                            if (fresh.ok && fresh.data !== null) {
+                                onBackgroundUpdate(fresh.data);
+                            }
+                        }).catch(() => {});
+                    }
+                    return { ok: true, status: 200, data: cached, fromCache: true };
+                }
+
+                return await runRequest();
+            };
+
+            (async () => {
+                const { ok, data } = await window.AdminStudio.cachedFetch(window.AdminStudio.ENDPOINTS.me, {
+                    ttlMs: 300000,
+                    onBackgroundUpdate: (fresh) => window.AdminStudio.applyAdminProfile(fresh),
+                });
+                if (ok && data) {
+                    window.AdminStudio.applyAdminProfile(data);
+                }
+            })();
+
+            document.getElementById('btn-logout').addEventListener('click', async () => {
+                await window.AdminStudio.apiFetch(window.AdminStudio.ENDPOINTS.logout, { method: 'POST' }).catch(() => {});
+                window.AdminStudio.invalidateCache();
+                window.AdminStudio.clearAuth();
+                window.location.href = window.AdminStudio.loginUrl;
+            });
         })();
     </script>
 

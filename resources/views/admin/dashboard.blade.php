@@ -127,18 +127,18 @@
         polaroid: 'Polaroid',
     };
 
-    async function loadSummary() {
-        const [catRes, frameRes, bgRes, galRes] = await Promise.all([
-            apiFetch(ENDPOINTS.categories),
-            apiFetch(ENDPOINTS.frames),
-            apiFetch(ENDPOINTS.backgrounds),
-            fetch(ENDPOINTS.gallery, { headers: { 'Accept': 'application/json' } }).catch(() => null),
-        ]);
+    const summaryState = {
+        categories: null,
+        frames: null,
+        backgrounds: null,
+        gallery: null,
+    };
 
-        const categories = catRes && catRes.ok ? unwrapList(await catRes.json()) : [];
-        const frames = frameRes && frameRes.ok ? unwrapList(await frameRes.json()) : [];
-        const backgrounds = bgRes && bgRes.ok ? unwrapList(await bgRes.json()) : [];
-        const galJson = galRes && galRes.ok ? await galRes.json().catch(() => ({})) : {};
+    function renderSummary() {
+        const categories = summaryState.categories ? unwrapList(summaryState.categories) : [];
+        const frames = summaryState.frames ? unwrapList(summaryState.frames) : [];
+        const backgrounds = summaryState.backgrounds ? unwrapList(summaryState.backgrounds) : [];
+        const galJson = summaryState.gallery || {};
         const galleryCount = galJson.total ?? unwrapList(galJson).length;
 
         const activeFrames = frames.filter((f) => Boolean(f.is_active)).length;
@@ -198,6 +198,38 @@
 
             tbody.appendChild(tr);
         });
+    }
+
+    async function fetchSummaryEndpoint(url, key) {
+        if (typeof window.AdminStudio.cachedFetch === 'function') {
+            const res = await window.AdminStudio.cachedFetch(url, {
+                ttlMs: 180000,
+                onBackgroundUpdate: (fresh) => {
+                    summaryState[key] = fresh;
+                    renderSummary();
+                },
+            });
+            return res.ok ? res.data : null;
+        }
+
+        const res = await apiFetch(url).catch(() => null);
+        return res && res.ok ? await res.json().catch(() => null) : null;
+    }
+
+    async function loadSummary() {
+        const [catData, frameData, bgData, galData] = await Promise.all([
+            fetchSummaryEndpoint(ENDPOINTS.categories, 'categories'),
+            fetchSummaryEndpoint(ENDPOINTS.frames, 'frames'),
+            fetchSummaryEndpoint(ENDPOINTS.backgrounds, 'backgrounds'),
+            fetchSummaryEndpoint(ENDPOINTS.gallery, 'gallery'),
+        ]);
+
+        summaryState.categories = catData;
+        summaryState.frames = frameData;
+        summaryState.backgrounds = bgData;
+        summaryState.gallery = galData;
+
+        renderSummary();
     }
 
     loadSummary();
