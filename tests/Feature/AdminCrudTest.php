@@ -252,14 +252,14 @@ class AdminCrudTest extends TestCase
         // Update frame metadata only (keep existing image) via _method=PUT
         $metaUpdate = $this->post("/api/admin/frames/{$frameId}", [
             '_method'   => 'PUT',
-            'name'      => 'Frame Polaroid PNB',
-            'layout'    => 'polaroid',
+            'name'      => 'Frame Grid 3x2 PNB',
+            'layout'    => 'grid_3x2',
             'is_active' => '1',
         ], ['Accept' => 'application/json']);
 
         $metaUpdate->assertOk()
-            ->assertJsonPath('data.name', 'Frame Polaroid PNB')
-            ->assertJsonPath('data.layout', 'polaroid')
+            ->assertJsonPath('data.name', 'Frame Grid 3x2 PNB')
+            ->assertJsonPath('data.layout', 'grid_3x2')
             ->assertJsonPath('data.storage_path', $firstPath);
 
         Storage::disk('public')->assertExists($firstPath);
@@ -317,5 +317,55 @@ class AdminCrudTest extends TestCase
 
         $this->get('/admin/gallery')->assertOk()->assertSee('gallery-grid', false);
         $this->get('/admin/qr')->assertOk()->assertSee('qr-token-input', false);
+    }
+
+    public function test_admin_bootstrap_and_cached_sanctum_token_work(): void
+    {
+        $catId = DB::table('categories')->insertGetId([
+            'name' => 'Event',
+            'type' => 'frame',
+        ], 'id_categories');
+
+        DB::table('frames')->insert([
+            'id_users'      => $this->admin->id_users,
+            'id_categories' => $catId,
+            'name'          => 'Frame Bootstrap',
+            'storage_path'  => 'frames/bootstrap.png',
+            'layout'        => 'single',
+            'is_active'     => true,
+        ]);
+
+        // Bootstrap endpoint returns combined data
+        $this->getJson('/api/admin/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'admin@pnb.ac.id')
+            ->assertJsonCount(1, 'categories')
+            ->assertJsonCount(1, 'frames')
+            ->assertJsonPath('gallery_count', 0);
+
+        // Real Sanctum token caching + invalidation on logout
+        app('auth')->forgetGuards();
+        $plainTextToken = $this->admin->createToken('test-token')->plainTextToken;
+
+        $this->withToken($plainTextToken)
+            ->getJson('/api/admin/me')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'admin@pnb.ac.id');
+
+        // Second call uses cached token + user
+        $this->withToken($plainTextToken)
+            ->getJson('/api/admin/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'admin@pnb.ac.id');
+
+        // Logout invalidates token cache immediately
+        $this->withToken($plainTextToken)
+            ->postJson('/api/admin/logout')
+            ->assertOk();
+
+        app('auth')->forgetGuards();
+        $this->withToken($plainTextToken)
+            ->getJson('/api/admin/me')
+            ->assertStatus(401);
     }
 }

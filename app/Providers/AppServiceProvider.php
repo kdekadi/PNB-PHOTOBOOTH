@@ -2,20 +2,25 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\Facades\URL;
+use App\Models\PersonalAccessToken;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Register any application services.
+     */
     public function register(): void
     {
         //
     }
 
+    /**
+     * Bootstrap any application services.
+     */
     public function boot(): void
     {
-        if (str_contains((string) config('app.url'), 'https://') || request()->header('x-forwarded-proto') === 'https') {
-            URL::forceScheme('https');
-        }
+        Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
     }
 }

@@ -8,15 +8,23 @@ use Illuminate\Support\Facades\Cache;
 
 class CatalogCache
 {
-    public const TTL_SECONDS = 300;
+    public const TTL_SECONDS = 3600;
 
     public const CATEGORIES_ALL = 'catalog:categories:all';
+
     public const FRAMES_ADMIN = 'catalog:frames:admin';
+
     public const FRAMES_PUBLIC = 'catalog:frames:public';
+
     public const BACKGROUNDS_ADMIN = 'catalog:backgrounds:admin';
+
     public const BACKGROUNDS_PUBLIC = 'catalog:backgrounds:public';
+
     public const BACKGROUNDS_POPULAR = 'catalog:backgrounds:popular';
+
     public const GALLERY_PUBLIC_COUNT = 'catalog:gallery:public_count';
+
+    public const GALLERY_VERSION = 'catalog:gallery:version';
 
     public static function rememberRows(string $key, Closure $loader): Collection
     {
@@ -33,6 +41,29 @@ class CatalogCache
     public static function rememberInt(string $key, Closure $loader): int
     {
         return (int) Cache::remember($key, self::TTL_SECONDS, fn () => (int) $loader());
+    }
+
+    public static function rememberValue(string $key, Closure $loader, int $ttlSeconds = self::TTL_SECONDS): mixed
+    {
+        return Cache::remember($key, $ttlSeconds, $loader);
+    }
+
+    public static function galleryVersion(): int
+    {
+        return (int) Cache::get(self::GALLERY_VERSION, 1);
+    }
+
+    public static function galleryIndexKey(int $version, int $page, int $perPage, ?int $frameId, ?int $backgroundId): string
+    {
+        $f = $frameId ?? 'all';
+        $b = $backgroundId ?? 'all';
+
+        return "catalog:gallery:v{$version}:p{$page}:n{$perPage}:f{$f}:b{$b}";
+    }
+
+    public static function galleryImageKey(int $version, int $id): string
+    {
+        return "catalog:gallery:v{$version}:img:{$id}";
     }
 
     public static function forgetCategories(): void
@@ -58,5 +89,6 @@ class CatalogCache
     public static function forgetGallery(): void
     {
         Cache::forget(self::GALLERY_PUBLIC_COUNT);
+        Cache::forever(self::GALLERY_VERSION, self::galleryVersion() + 1);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Support\CatalogCache;
+use App\Support\ImageThumbnail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -32,10 +34,15 @@ class CleanupExpiredPhotos extends Command
                 Storage::disk('local')->delete($row->storage_path);
                 $deletedLocalFiles++;
             }
+            ImageThumbnail::delete('local', $row->storage_path, 480);
 
             DB::table('photo_results')
                 ->where('id_photo_results', $row->id_photo_results)
                 ->update(['storage_path' => null]);
+        }
+
+        if ($deletedLocalFiles > 0) {
+            CatalogCache::forgetGallery();
         }
 
         $this->info("Selesai: {$deletedLocalFiles} file gambar lokal dihapus (riwayat database tetap disimpan).");

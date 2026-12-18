@@ -13,10 +13,11 @@
             <!-- Logo & Heading -->
             <div class="text-center justify-center mb-6">
                 <img
-                    src="{{ asset('images/logo-pnb-photobooth.png') }}"
+                    src="{{ asset('images/logo-pnb-photobooth-sm.webp') }}"
                     alt="PNB Photobooth"
                     width="90"
                     height="90"
+                    decoding="async"
                     class="mx-auto block mb-3"
                 >
                 {{-- <div class="text-[10px] font-bold tracking-wider uppercase text-blue-900 mb-2">

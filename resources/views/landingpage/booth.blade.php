@@ -464,6 +464,10 @@
         const ORIGIN_BASE = window.location.origin;
         const API_BASE = `${ORIGIN_BASE}/api`;
         const STORAGE_BASE = `${ORIGIN_BASE}/storage`;
+        const INLINE_BOOTSTRAP = @json($bootstrapData ?? null);
+        const BOOTH_CACHE_KEY = 'pnb_booth_bootstrap_v1';
+        const BOOTH_CACHE_TTL_MS = 300000;
+        const BOOTH_FRESH_MS = 15000;
 
         const LAYOUT_OPTIONS = [
             { key: 'single', label: 'Single', slots: 1, cols: 1, rows: 1, desc: '1 foto penuh dengan bingkai utama' },
@@ -544,9 +548,11 @@
             return [];
         }
 
-        function resolveAssetUrl(item) {
+        function resolveAssetUrl(item, preferThumb = false) {
             if (!item) return null;
-            const raw = item.image_url || item.url || item.storage_path || item.image_path || item.image || null;
+            const raw = preferThumb
+                ? (item.thumb_url || item.image_url || item.url || item.storage_path || item.image_path || item.image || null)
+                : (item.image_url || item.url || item.storage_path || item.image_path || item.image || null);
             if (!raw) return null;
 
             if (/^https?:\/\//i.test(raw)) {
@@ -562,6 +568,16 @@
             }
 
             return `${STORAGE_BASE}/${String(raw).replace(/^\/?(storage\/)?/, '')}`;
+        }
+
+        const preloadedAssetUrls = new Set();
+        function preloadFullAsset(item) {
+            const url = resolveAssetUrl(item, false);
+            if (!url || preloadedAssetUrls.has(url)) return;
+            preloadedAssetUrls.add(url);
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.src = url;
         }
 
         function getFrameId(f) {
@@ -836,6 +852,7 @@
                 renderStep4PreviewList();
                 renderFrames();
                 renderVirtualBg();
+                preloadFullAsset(selectedFrame);
             }
 
             if (step === 5) {
@@ -902,7 +919,7 @@
             filtered.forEach((frame) => {
                 const fid = getFrameId(frame);
                 const isSelected = selectedFrame && String(getFrameId(selectedFrame)) === String(fid);
-                const imgUrl = resolveAssetUrl(frame);
+                const imgUrl = resolveAssetUrl(frame, true);
 
                 const card = document.createElement('button');
                 card.type = 'button';
@@ -914,7 +931,7 @@
                 card.innerHTML = `
                     <div class="h-20 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden">
                         ${imgUrl
-                            ? `<img src="${imgUrl}" alt="${frame.name || 'Frame'}" class="w-full h-full object-contain">`
+                            ? `<img src="${imgUrl}" alt="${frame.name || 'Frame'}" loading="lazy" decoding="async" class="w-full h-full object-contain">`
                             : `<span class="text-[10px] font-semibold text-slate-500">${frame.name || `Frame #${fid}`}</span>`
                         }
                     </div>
@@ -929,6 +946,7 @@
             const found = layoutMatched.find((f) => String(getFrameId(f)) === String(id));
             if (!found) return;
             selectedFrame = found;
+            preloadFullAsset(found);
             document.getElementById('selectedFrameLabel').textContent = found.name || `Frame #${getFrameId(found)}`;
             renderFrames();
         }
@@ -951,7 +969,7 @@
             backgroundsList.forEach((bg, idx) => {
                 const bid = getBackgroundId(bg);
                 const active = !uploadedGalleryBgFile && selectedBgId === bid;
-                const imgUrl = resolveAssetUrl(bg);
+                const imgUrl = resolveAssetUrl(bg, true);
                 const swatch = bg.isRaw
                     ? 'bg-slate-100 text-slate-600'
                     : BG_SWATCHES[idx % BG_SWATCHES.length];
@@ -964,6 +982,7 @@
                     document.getElementById('btnClearGalleryBg').classList.add('hidden');
                     document.getElementById('selectedGalleryBgName').textContent = 'Belum ada file galeri dipilih';
                     selectedBgId = bid;
+                    preloadFullAsset(bg);
                     renderVirtualBg();
 
                     if (bid === null) {
@@ -978,7 +997,7 @@
                 }`;
                 btn.innerHTML = `
                     <div class="h-12 rounded-lg ${swatch} flex items-center justify-center text-[10px] font-bold relative overflow-hidden">
-                        ${imgUrl ? `<img src="${imgUrl}" alt="${bg.name || 'BG'}" class="w-full h-full object-cover">` : `<span>${bg.badge || (bg.name || 'BG').slice(0, 8)}</span>`}
+                        ${imgUrl ? `<img src="${imgUrl}" alt="${bg.name || 'BG'}" loading="lazy" decoding="async" class="w-full h-full object-cover">` : `<span>${bg.badge || (bg.name || 'BG').slice(0, 8)}</span>`}
                         ${active ? '<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] flex items-center justify-center">&#10003;</span>' : ''}
                     </div>
                     <div class="text-[11px] font-semibold text-slate-700 mt-1 truncate">${bg.name || `BG #${bid}`}</div>
@@ -1795,38 +1814,87 @@
             });
         });
 
+        function readBoothCache() {
+            try {
+                const raw = localStorage.getItem(BOOTH_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.data || (Date.now() - Number(parsed.savedAt || 0)) > BOOTH_CACHE_TTL_MS) {
+                    localStorage.removeItem(BOOTH_CACHE_KEY);
+                    return null;
+                }
+                return parsed;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeBoothCache(payload) {
+            try {
+                localStorage.setItem(BOOTH_CACHE_KEY, JSON.stringify({
+                    data: payload,
+                    savedAt: Date.now(),
+                    sig: JSON.stringify(payload),
+                }));
+            } catch (_) {}
+        }
+
+        function applyBoothCatalog(payload) {
+            if (!payload || typeof payload !== 'object') return;
+            categoriesList = Array.isArray(payload.categories) ? payload.categories : unwrapList(payload.categories);
+            framesList = Array.isArray(payload.frames) ? payload.frames : unwrapList(payload.frames);
+            const fetchedBgs = Array.isArray(payload.backgrounds) ? payload.backgrounds : unwrapList(payload.backgrounds);
+
+            backgroundsList = [
+                { id: null, name: 'Nonaktif / Asli', badge: 'Raw', isRaw: true },
+                ...fetchedBgs,
+            ];
+
+            if (selectedBgId === null && fetchedBgs.length > 0) {
+                selectedBgId = getBackgroundId(fetchedBgs[0]);
+            }
+
+            renderCategoryTabs();
+            syncSelectedFrameToLayout();
+            renderFrames();
+            renderVirtualBg();
+            syncAiPanelVisibility();
+        }
+
         (async () => {
             renderLayoutCards();
             selectLayout('strip_3');
             showStep(1);
 
-            try {
-                const [catJson, frameJson, bgJson] = await Promise.all([
-                    fetchJsonWithTimeout(`${API_BASE}/categories`),
-                    fetchJsonWithTimeout(`${API_BASE}/frames`),
-                    fetchJsonWithTimeout(`${API_BASE}/backgrounds`),
-                ]);
+            if (INLINE_BOOTSTRAP && typeof INLINE_BOOTSTRAP === 'object') {
+                applyBoothCatalog(INLINE_BOOTSTRAP);
+                writeBoothCache(INLINE_BOOTSTRAP);
+                return;
+            }
 
-                categoriesList = catJson ? unwrapList(catJson) : [];
-                framesList = frameJson ? unwrapList(frameJson) : [];
-                const fetchedBgs = bgJson ? unwrapList(bgJson) : [];
-
-                backgroundsList = [
-                    { id: null, name: 'Nonaktif / Asli', badge: 'Raw', isRaw: true },
-                    ...fetchedBgs,
-                ];
-
-                if (fetchedBgs.length > 0) {
-                    selectedBgId = getBackgroundId(fetchedBgs[0]);
+            const cached = readBoothCache();
+            if (cached) {
+                applyBoothCatalog(cached.data);
+                if ((Date.now() - Number(cached.savedAt || 0)) < BOOTH_FRESH_MS) {
+                    return;
                 }
+            }
 
-                renderCategoryTabs();
-                syncSelectedFrameToLayout();
-                renderFrames();
-                renderVirtualBg();
-                syncAiPanelVisibility();
+            try {
+                const bootstrapPayload = await fetchJsonWithTimeout(`${API_BASE}/booth/bootstrap`);
+                if (bootstrapPayload) {
+                    const freshSig = JSON.stringify(bootstrapPayload);
+                    if (!cached || cached.sig !== freshSig) {
+                        applyBoothCatalog(bootstrapPayload);
+                    }
+                    writeBoothCache(bootstrapPayload);
+                } else if (!cached) {
+                    renderFrames();
+                }
             } catch (_) {
-                renderFrames();
+                if (!cached) {
+                    renderFrames();
+                }
             }
         })();
     </script>

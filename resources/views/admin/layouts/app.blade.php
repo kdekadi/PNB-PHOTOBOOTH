@@ -19,10 +19,11 @@
                 <div class="h-14 px-5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
                     <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 min-w-0">
                        <img
-                src="{{ asset('images/logo-pnb-photobooth.png') }}"
+                src="{{ asset('images/logo-pnb-photobooth-sm.webp') }}"
                 alt="PNB Photobooth"
                 width="60"
                 height="60"
+                decoding="async"
             >
                         <span class="font-semibold text-sm text-slate-900 tracking-tight truncate">PNB Photobooth</span>
                     </a>
@@ -160,12 +161,13 @@
             const TOKEN_KEY = 'pnb_admin_token';
             const EXPIRES_KEY = 'pnb_admin_expires_at';
 
-            const token = localStorage.getItem(TOKEN_KEY);
+            const token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
             if (!token) {
                 window.location.href = LOGIN_URL;
             }
 
             const ENDPOINTS = {
+                bootstrap: `${API_BASE}/admin/bootstrap`,
                 categories: `${API_BASE}/admin/categories`,
                 frames: `${API_BASE}/admin/frames`,
                 backgrounds: `${API_BASE}/admin/backgrounds`,
@@ -181,6 +183,8 @@
             function clearAuth() {
                 localStorage.removeItem(TOKEN_KEY);
                 localStorage.removeItem(EXPIRES_KEY);
+                sessionStorage.removeItem(TOKEN_KEY);
+                sessionStorage.removeItem(EXPIRES_KEY);
             }
 
             function showNotif(message, isError = false) {
@@ -220,6 +224,12 @@
                 if (!raw) return null;
                 if (/^https?:\/\//i.test(raw)) return raw;
                 return `${STORAGE_BASE}/${String(raw).replace(/^\/?(storage\/)?/, '')}`;
+            }
+
+            function resolveAssetThumb(item) {
+                if (!item) return null;
+                if (item.thumb_url) return item.thumb_url;
+                return resolveAssetImage(item);
             }
 
             async function apiFetch(url, options = {}) {
@@ -306,6 +316,7 @@
                 escapeHtml,
                 unwrapList,
                 resolveAssetImage,
+                resolveAssetThumb,
                 openLightbox,
                 clearAuth,
                 applyAdminProfile,
@@ -327,7 +338,7 @@
                         sessionStorage.removeItem(PREFIX + key);
                         return null;
                     }
-                    return parsed.data;
+                    return parsed;
                 } catch (_) {
                     return null;
                 }
@@ -337,7 +348,9 @@
                 try {
                     sessionStorage.setItem(PREFIX + key, JSON.stringify({
                         data,
+                        savedAt: Date.now(),
                         expiresAt: Date.now() + ttlMs,
+                        sig: JSON.stringify(data),
                     }));
                 } catch (_) {}
             }
@@ -354,6 +367,7 @@
             window.AdminStudio.cachedFetch = async function (url, options = {}) {
                 const {
                     ttlMs = 180000,
+                    freshMs = 20000,
                     forceRefresh = false,
                     onBackgroundUpdate = null,
                     ...fetchOpts
@@ -361,7 +375,7 @@
 
                 const method = (fetchOpts.method || 'GET').toUpperCase();
                 const cacheKey = `${method}:${url}`;
-                const cached = !forceRefresh && method === 'GET' ? readCache(cacheKey) : null;
+                const cachedEntry = !forceRefresh && method === 'GET' ? readCache(cacheKey) : null;
 
                 const runRequest = async () => {
                     const res = await window.AdminStudio.apiFetch(url, {
@@ -383,29 +397,33 @@
                     return { ok: true, status: res.status, data };
                 };
 
-                if (cached !== null) {
-                    if (typeof onBackgroundUpdate === 'function') {
+                if (cachedEntry !== null) {
+                    const ageMs = Date.now() - Number(cachedEntry.savedAt || 0);
+                    if (ageMs >= freshMs && typeof onBackgroundUpdate === 'function') {
                         runRequest().then((fresh) => {
-                            if (fresh.ok && fresh.data !== null) {
+                            if (fresh.ok && fresh.data !== null && JSON.stringify(fresh.data) !== cachedEntry.sig) {
                                 onBackgroundUpdate(fresh.data);
                             }
                         }).catch(() => {});
                     }
-                    return { ok: true, status: 200, data: cached, fromCache: true };
+                    return { ok: true, status: 200, data: cachedEntry.data, fromCache: true };
                 }
 
                 return await runRequest();
             };
 
+            @if (!request()->routeIs('admin.dashboard'))
             (async () => {
                 const { ok, data } = await window.AdminStudio.cachedFetch(window.AdminStudio.ENDPOINTS.me, {
                     ttlMs: 300000,
+                    freshMs: 60000,
                     onBackgroundUpdate: (fresh) => window.AdminStudio.applyAdminProfile(fresh),
                 });
                 if (ok && data) {
                     window.AdminStudio.applyAdminProfile(data);
                 }
             })();
+            @endif
 
             document.getElementById('btn-logout').addEventListener('click', async () => {
                 await window.AdminStudio.apiFetch(window.AdminStudio.ENDPOINTS.logout, { method: 'POST' }).catch(() => {});

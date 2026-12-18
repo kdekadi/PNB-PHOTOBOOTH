@@ -116,6 +116,7 @@
         escapeHtml,
         unwrapList,
         resolveAssetImage,
+        resolveAssetThumb,
         openLightbox,
     } = window.AdminStudio;
 
@@ -124,22 +125,22 @@
         strip_2: 'Strip 2',
         strip_3: 'Strip 3',
         grid_2x2: 'Grid 2x2',
-        polaroid: 'Polaroid',
+        grid_3x2: 'Grid 3x2',
+        grid_4x2: 'Grid 4x2',
     };
 
     const summaryState = {
         categories: null,
         frames: null,
         backgrounds: null,
-        gallery: null,
+        gallery_count: 0,
     };
 
     function renderSummary() {
         const categories = summaryState.categories ? unwrapList(summaryState.categories) : [];
         const frames = summaryState.frames ? unwrapList(summaryState.frames) : [];
         const backgrounds = summaryState.backgrounds ? unwrapList(summaryState.backgrounds) : [];
-        const galJson = summaryState.gallery || {};
-        const galleryCount = galJson.total ?? unwrapList(galJson).length;
+        const galleryCount = summaryState.gallery_count ?? 0;
 
         const activeFrames = frames.filter((f) => Boolean(f.is_active)).length;
         const activeBgs = backgrounds.filter((b) => Boolean(b.is_active)).length;
@@ -163,6 +164,7 @@
         latestFrames.forEach((f) => {
             const active = Boolean(f.is_active);
             const imgUrl = resolveAssetImage(f);
+            const thumbUrl = resolveAssetThumb(f);
             const safeName = escapeHtml(f.name || '-');
             const safeCat = escapeHtml(f.category_name || '-');
             const layoutLabel = LAYOUT_LABELS[f.layout] || f.layout || 'Single';
@@ -172,9 +174,9 @@
             tr.innerHTML = `
                 <td class="py-3 px-5">
                     <div class="flex items-center gap-3">
-                        ${imgUrl
+                        ${thumbUrl
                             ? `<button type="button" data-preview class="rounded-md overflow-hidden border border-slate-200 bg-slate-50 shrink-0 cursor-pointer">
-                                   <img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-9 h-9 object-cover">
+                                   <img src="${escapeHtml(thumbUrl)}" alt="${safeName}" loading="lazy" decoding="async" class="w-9 h-9 object-cover">
                                </button>`
                             : `<div class="w-9 h-9 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 shrink-0">-</div>`
                         }
@@ -200,36 +202,34 @@
         });
     }
 
-    async function fetchSummaryEndpoint(url, key) {
-        if (typeof window.AdminStudio.cachedFetch === 'function') {
-            const res = await window.AdminStudio.cachedFetch(url, {
-                ttlMs: 180000,
-                onBackgroundUpdate: (fresh) => {
-                    summaryState[key] = fresh;
-                    renderSummary();
-                },
-            });
-            return res.ok ? res.data : null;
+    function applyBootstrap(data) {
+        if (!data) return;
+        summaryState.categories = data.categories || [];
+        summaryState.frames = data.frames || [];
+        summaryState.backgrounds = data.backgrounds || [];
+        summaryState.gallery_count = data.gallery_count ?? 0;
+        if (data.user && typeof window.AdminStudio.applyAdminProfile === 'function') {
+            window.AdminStudio.applyAdminProfile({ data: data.user });
         }
-
-        const res = await apiFetch(url).catch(() => null);
-        return res && res.ok ? await res.json().catch(() => null) : null;
+        renderSummary();
     }
 
     async function loadSummary() {
-        const [catData, frameData, bgData, galData] = await Promise.all([
-            fetchSummaryEndpoint(ENDPOINTS.categories, 'categories'),
-            fetchSummaryEndpoint(ENDPOINTS.frames, 'frames'),
-            fetchSummaryEndpoint(ENDPOINTS.backgrounds, 'backgrounds'),
-            fetchSummaryEndpoint(ENDPOINTS.gallery, 'gallery'),
-        ]);
+        if (typeof window.AdminStudio.cachedFetch === 'function') {
+            const res = await window.AdminStudio.cachedFetch(ENDPOINTS.bootstrap, {
+                ttlMs: 180000,
+                onBackgroundUpdate: (fresh) => applyBootstrap(fresh),
+            });
+            if (res.ok && res.data) {
+                applyBootstrap(res.data);
+            }
+            return;
+        }
 
-        summaryState.categories = catData;
-        summaryState.frames = frameData;
-        summaryState.backgrounds = bgData;
-        summaryState.gallery = galData;
-
-        renderSummary();
+        const res = await apiFetch(ENDPOINTS.bootstrap).catch(() => null);
+        if (res && res.ok) {
+            applyBootstrap(await res.json().catch(() => null));
+        }
     }
 
     loadSummary();

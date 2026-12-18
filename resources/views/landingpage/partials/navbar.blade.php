@@ -2,10 +2,11 @@
     <div class="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <a href="{{ route('home') }}" class="flex items-center gap-3">
             <img
-                src="{{ asset('images/logo-pnb-photobooth.png') }}"
+                src="{{ asset('images/logo-pnb-photobooth-sm.webp') }}"
                 alt="PNB Photobooth"
                 width="60"
                 height="60"
+                decoding="async"
             >
             <div class="leading-tight">
                 {{-- <div class="text-sm font-extrabold text-[#0a1e5e] tracking-tight">PNB Photobooth</div> --}}

@@ -156,6 +156,7 @@
         escapeHtml,
         unwrapList,
         resolveAssetImage,
+        resolveAssetThumb,
         openLightbox,
     } = window.AdminStudio;
 
@@ -206,6 +207,9 @@
         if (typeof window.AdminStudio.invalidateCache === 'function') {
             window.AdminStudio.invalidateCache();
         }
+        try {
+            localStorage.removeItem('pnb_booth_bootstrap_v1');
+        } catch (_) {}
     }
 
     async function fetchEndpointCached(url, { forceRefresh = false, onBackgroundUpdate = null } = {}) {
@@ -345,6 +349,7 @@
             const id = item[ID_KEY] ?? item.id;
             const active = Boolean(item.is_active);
             const imgUrl = resolveAssetImage(item);
+            const thumbUrl = resolveAssetThumb(item);
             const storagePath = item.storage_path || '';
             const safeName = escapeHtml(item.name || '-');
             const safePath = escapeHtml(storagePath);
@@ -356,9 +361,9 @@
 
             tr.innerHTML = `
                 <td class="py-3 px-4">
-                    ${imgUrl
+                    ${thumbUrl
                         ? `<button type="button" data-preview class="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer">
-                               <img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-10 h-10 object-cover">
+                               <img src="${escapeHtml(thumbUrl)}" alt="${safeName}" loading="lazy" decoding="async" class="w-10 h-10 object-cover">
                            </button>`
                         : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">-</div>`
                     }

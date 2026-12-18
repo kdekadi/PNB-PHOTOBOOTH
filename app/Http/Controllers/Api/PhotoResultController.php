@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\PhotoResult;
+use App\Support\CatalogCache;
+use App\Support\ImageThumbnail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -58,6 +60,7 @@ class PhotoResultController extends Controller
                     if (Storage::disk($disk)->exists($cleanPath)) {
                         Storage::disk($disk)->delete($cleanPath);
                     }
+                    ImageThumbnail::delete($disk, $cleanPath, $disk === 'local' ? 480 : 420);
                 } catch (\Throwable $e) {
                     Log::warning('Gagal menghapus file lokal photo_result', [
                         'disk' => $disk,
@@ -72,6 +75,8 @@ class PhotoResultController extends Controller
         DB::transaction(function () use ($result) {
             $result->delete();
         });
+
+        CatalogCache::forgetGallery();
 
         return response()->json([
             'message' => 'Data hasil foto berhasil dihapus.',

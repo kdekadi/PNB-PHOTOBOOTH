@@ -128,6 +128,9 @@
         if (typeof window.AdminStudio.invalidateCache === 'function') {
             window.AdminStudio.invalidateCache();
         }
+        try {
+            localStorage.removeItem('pnb_booth_bootstrap_v1');
+        } catch (_) {}
     }
 
     function openModal() {

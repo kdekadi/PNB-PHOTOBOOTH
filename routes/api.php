@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\AdminDashboardController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackgroundController;
+use App\Http\Controllers\Api\BoothBootstrapController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FrameController;
 use App\Http\Controllers\Api\PhotoController;
@@ -25,6 +27,7 @@ Route::get('/gallery/{id}/image', [GalleryController::class, 'image']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 // Rute Publik Pengunjung (Tanpa Login — khusus data aktif)
+Route::get('/booth/bootstrap', BoothBootstrapController::class);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/frames', [FrameController::class, 'index']);
 Route::get('/frames/{id}', [FrameController::class, 'showPublic']);
@@ -43,6 +46,7 @@ Route::get('/download/{token}', [PhotoController::class, 'download'])->middlewar
 Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/bootstrap', [AdminDashboardController::class, 'bootstrap']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{id}', [CategoryController::class, 'show']);

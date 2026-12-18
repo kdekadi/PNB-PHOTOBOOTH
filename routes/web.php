@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\BoothBootstrapController;
 use Illuminate\Support\Facades\Route;
 
-
-
-Route::view('/', 'landingpage.booth')->name('home');
+Route::get('/', function (BoothBootstrapController $bootstrap) {
+    return view('landingpage.booth', [
+        'bootstrapData' => $bootstrap->warmPayloadIfCached(),
+    ]);
+})->name('home');
 Route::view('/gallery', 'landingpage.gallery')->name('gallery');
 Route::view('/about', 'landingpage.about')->name('about');
 

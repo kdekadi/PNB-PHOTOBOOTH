@@ -33,7 +33,7 @@ class BackgroundController extends Controller
 
         $filtered = $this->filterCatalogRows($rows, $request);
 
-        return response()->json([
+        return $this->jsonWithHttpCache($request, [
             'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
@@ -79,7 +79,7 @@ class BackgroundController extends Controller
 
         $filtered = $this->filterCatalogRows($rows, $request);
 
-        return response()->json([
+        return $this->jsonWithHttpCache($request, [
             'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
@@ -278,7 +278,7 @@ class BackgroundController extends Controller
     }
 
     // GET /api/admin/backgrounds/popular
-    public function popular()
+    public function popular(Request $request)
     {
         $backgrounds = CatalogCache::rememberRows(CatalogCache::BACKGROUNDS_POPULAR, function () {
             return DB::table('backgrounds')
@@ -297,6 +297,6 @@ class BackgroundController extends Controller
                 ->get();
         });
 
-        return response()->json(['data' => $backgrounds]);
+        return $this->jsonWithHttpCache($request, ['data' => $backgrounds], ! $request->is('api/admin/*'));
     }
 }

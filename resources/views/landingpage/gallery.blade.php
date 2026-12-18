@@ -79,24 +79,113 @@
             return `${STORAGE_BASE}/${String(raw).replace(/^\/?(storage\/)?/, '')}`;
         }
 
-        function resolveGalleryImage(item) {
+        function resolveGalleryImage(item, preferThumb = false) {
             const id = getItemId(item);
+            if (preferThumb && item?.thumb_url) return normalizeUrlToOrigin(item.thumb_url);
             if (item?.image_url) return normalizeUrlToOrigin(item.image_url);
             if (item?.url) return normalizeUrlToOrigin(item.url);
             if (item?.storage_path || item?.image_path) {
                 return normalizeUrlToOrigin(item.storage_path || item.image_path);
             }
-            return id ? `${API_BASE}/gallery/${encodeURIComponent(id)}/image` : '';
+            if (!id) return '';
+            return preferThumb
+                ? `${API_BASE}/gallery/${encodeURIComponent(id)}/image?thumb=1`
+                : `${API_BASE}/gallery/${encodeURIComponent(id)}/image`;
+        }
+
+        const GALLERY_CACHE_PREFIX = 'pnb_gallery_cache_v1:';
+        const GALLERY_CACHE_TTL_MS = 180000;
+        const GALLERY_FRESH_MS = 15000;
+
+        function readGalleryCache(targetPage) {
+            try {
+                const raw = sessionStorage.getItem(`${GALLERY_CACHE_PREFIX}${targetPage}`);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.data || (Date.now() - Number(parsed.savedAt || 0)) > GALLERY_CACHE_TTL_MS) {
+                    sessionStorage.removeItem(`${GALLERY_CACHE_PREFIX}${targetPage}`);
+                    return null;
+                }
+                return parsed;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeGalleryCache(targetPage, json) {
+            try {
+                sessionStorage.setItem(`${GALLERY_CACHE_PREFIX}${targetPage}`, JSON.stringify({
+                    data: json,
+                    savedAt: Date.now(),
+                    sig: JSON.stringify(json),
+                }));
+            } catch (_) {}
+        }
+
+        function renderGalleryPayload(json) {
+            const list = document.getElementById('galleryList');
+            const meta = json.meta || json;
+            page = Number(meta.current_page || json.current_page || 1);
+            lastPage = Number(meta.last_page || json.last_page || 1);
+            const items = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []);
+
+            if (!items.length) {
+                list.innerHTML = '<p class="col-span-full text-sm text-slate-400">Belum ada foto publik di galeri.</p>';
+            } else {
+                list.innerHTML = '';
+                items.forEach((item) => {
+                    const id = getItemId(item) ?? '-';
+                    const imgSrc = resolveGalleryImage(item, true);
+                    const frameLabel = item.frame_name || (item.id_frames ? `Frame #${item.id_frames}` : '-');
+                    const bgLabel = item.background_name || (item.id_backgrounds ? `BG #${item.id_backgrounds}` : '-');
+                    const dateLabel = item.created_at ? String(item.created_at).slice(0, 10) : '';
+
+                    const card = document.createElement('article');
+                    card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-2xs flex flex-col';
+                    card.innerHTML = `
+                        <div class="w-full h-64 p-2.5 bg-slate-100 overflow-hidden flex items-center justify-center">
+                            ${imgSrc
+                                ? `<img src="${escapeHtml(imgSrc)}" alt="Foto #${escapeHtml(id)}" loading="lazy" decoding="async" class="max-w-full max-h-full object-contain rounded-lg">`
+                                : `<span class="text-xs text-slate-400">Gambar tidak tersedia</span>`
+                            }
+                        </div>
+                        <div class="p-3.5 text-xs space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-slate-900">Sesi #${escapeHtml(id)}</span>
+                                ${dateLabel ? `<span class="text-[11px] text-slate-400">${escapeHtml(dateLabel)}</span>` : ''}
+                            </div>
+                            <div class="text-slate-500 truncate">
+                                Frame: ${escapeHtml(frameLabel)} &bull; BG: ${escapeHtml(bgLabel)}
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            }
+
+            document.getElementById('galleryPageLabel').textContent = `Halaman ${page} dari ${lastPage}`;
+            document.getElementById('btnPrevGallery').disabled = page <= 1;
+            document.getElementById('btnNextGallery').disabled = page >= lastPage;
         }
 
         async function loadGallery(targetPage = 1) {
+            const safePage = Math.max(1, targetPage);
             const params = new URLSearchParams({
-                page: String(Math.max(1, targetPage)),
+                page: String(safePage),
                 per_page: '12',
             });
 
             const list = document.getElementById('galleryList');
-            list.innerHTML = '<p class="col-span-full text-sm text-slate-400">Memuat galeri...</p>';
+            const cached = readGalleryCache(safePage);
+
+            if (cached) {
+                renderGalleryPayload(cached.data);
+                if ((Date.now() - Number(cached.savedAt || 0)) < GALLERY_FRESH_MS) {
+                    return;
+                }
+            } else {
+                list.innerHTML = '<p class="col-span-full text-sm text-slate-400">Memuat galeri...</p>';
+            }
 
             try {
                 const res = await apiFetch(`${API_BASE}/gallery?${params.toString()}`);
@@ -106,50 +195,15 @@
                     throw new Error(json.message || 'Gagal memuat galeri.');
                 }
 
-                const meta = json.meta || json;
-                page = Number(meta.current_page || json.current_page || 1);
-                lastPage = Number(meta.last_page || json.last_page || 1);
-                const items = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []);
-
-                if (!items.length) {
-                    list.innerHTML = '<p class="col-span-full text-sm text-slate-400">Belum ada foto publik di galeri.</p>';
-                } else {
-                    list.innerHTML = '';
-                    items.forEach((item) => {
-                        const id = getItemId(item) ?? '-';
-                        const imgSrc = resolveGalleryImage(item);
-                        const frameLabel = item.frame_name || (item.id_frames ? `Frame #${item.id_frames}` : '-');
-                        const bgLabel = item.background_name || (item.id_backgrounds ? `BG #${item.id_backgrounds}` : '-');
-                        const dateLabel = item.created_at ? String(item.created_at).slice(0, 10) : '';
-
-                        const card = document.createElement('article');
-                        card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-2xs flex flex-col';
-                        card.innerHTML = `
-                            <div class="w-full h-64 p-2.5 bg-slate-100 overflow-hidden flex items-center justify-center">
-                                ${imgSrc
-                                    ? `<img src="${escapeHtml(imgSrc)}" alt="Foto #${escapeHtml(id)}" class="max-w-full max-h-full object-contain rounded-lg">`
-                                    : `<span class="text-xs text-slate-400">Gambar tidak tersedia</span>`
-                                }
-                            </div>
-                            <div class="p-3.5 text-xs space-y-1">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="font-bold text-slate-900">Sesi #${escapeHtml(id)}</span>
-                                    ${dateLabel ? `<span class="text-[11px] text-slate-400">${escapeHtml(dateLabel)}</span>` : ''}
-                                </div>
-                                <div class="text-slate-500 truncate">
-                                    Frame: ${escapeHtml(frameLabel)} &bull; BG: ${escapeHtml(bgLabel)}
-                                </div>
-                            </div>
-                        `;
-                        list.appendChild(card);
-                    });
+                const freshSig = JSON.stringify(json);
+                if (!cached || cached.sig !== freshSig) {
+                    renderGalleryPayload(json);
                 }
-
-                document.getElementById('galleryPageLabel').textContent = `Halaman ${page} dari ${lastPage}`;
-                document.getElementById('btnPrevGallery').disabled = page <= 1;
-                document.getElementById('btnNextGallery').disabled = page >= lastPage;
+                writeGalleryCache(safePage, json);
             } catch (e) {
-                list.innerHTML = `<p class="col-span-full text-sm text-rose-600">${escapeHtml(e.message || 'Gagal memuat galeri.')}</p>`;
+                if (!cached) {
+                    list.innerHTML = `<p class="col-span-full text-sm text-rose-600">${escapeHtml(e.message || 'Gagal memuat galeri.')}</p>`;
+                }
             }
         }
 

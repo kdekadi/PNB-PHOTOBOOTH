@@ -115,6 +115,7 @@
         items.forEach((item) => {
             const id = item.id_photo_results ?? item.id;
             const imgSrc = item.image_url || `${API_BASE}/gallery/${id}/image`;
+            const thumbSrc = item.thumb_url || `${API_BASE}/gallery/${id}/image?thumb=1`;
             const frameName = item.frame_name || 'Tanpa Frame';
             const bgName = item.background_name || 'Tanpa Background';
             const dateStr = item.created_at ? String(item.created_at).slice(0, 10) : 'Publik';
@@ -125,7 +126,7 @@
             card.innerHTML = `
                 <div>
                     <button type="button" data-zoom class="w-full h-56 p-2.5 flex items-center justify-center bg-slate-100 overflow-hidden cursor-pointer">
-                        <img src="${escapeHtml(imgSrc)}" alt="Hasil Foto #${id}" class="max-w-full max-h-full object-contain rounded-lg">
+                        <img src="${escapeHtml(thumbSrc)}" alt="Hasil Foto #${id}" loading="lazy" decoding="async" class="max-w-full max-h-full object-contain rounded-lg">
                     </button>
                     <div class="p-3 space-y-1">
                         <div class="flex items-center justify-between text-xs text-slate-500">

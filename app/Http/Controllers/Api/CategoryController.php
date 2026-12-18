@@ -51,9 +51,26 @@ class CategoryController extends Controller
             $rows = $rows->filter(fn ($item) => str_contains(mb_strtolower((string) ($item->name ?? ''), 'UTF-8'), $term));
         }
 
-        return response()->json([
+        $payload = [
             'data' => $rows->values(),
-        ]);
+        ];
+
+        $response = response()->json($payload);
+        $etag = '"' . md5((string) json_encode($payload)) . '"';
+        $response->setEtag($etag);
+
+        if ($request->is('api/admin/*')) {
+            $response->setPrivate()->setMaxAge(15);
+        } else {
+            $response->setPublic()->setMaxAge(60);
+            $response->headers->addCacheControlDirective('stale-while-revalidate', '300');
+        }
+
+        if ($response->isNotModified($request)) {
+            return $response;
+        }
+
+        return $response;
     }
 
     // Admin: detail kategori

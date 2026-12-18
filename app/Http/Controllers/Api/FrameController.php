@@ -36,7 +36,7 @@ class FrameController extends Controller
 
         $filtered = $this->filterCatalogRows($rows, $request);
 
-        return response()->json([
+        return $this->jsonWithHttpCache($request, [
             'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
@@ -83,7 +83,7 @@ class FrameController extends Controller
 
         $filtered = $this->filterCatalogRows($rows, $request);
 
-        return response()->json([
+        return $this->jsonWithHttpCache($request, [
             'data' => $this->withImageUrlCollection($filtered),
         ]);
     }
