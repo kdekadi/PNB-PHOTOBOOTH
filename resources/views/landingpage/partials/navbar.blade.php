@@ -36,7 +36,7 @@
                 href="{{ route('about') }}"
                 class="px-4 py-1.5 rounded-full transition {{ $isAbout ? 'bg-[#0a1e5e] text-white' : 'text-slate-600 hover:text-slate-900' }}"
             >
-                Tentang
+                Panduan
             </a>
         </nav>
     </div>
