@@ -44,7 +44,7 @@
                             ['route' => 'admin.backgrounds', 'label' => 'Background', 'icon' => 'M3 16l5-5 4 4 3-3 6 6M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z'],
                             ['route' => 'admin.categories', 'label' => 'Kategori', 'icon' => 'M7 7h10M7 12h10m-7 5h7M5 5h14v14H5V5z'],
                             ['route' => 'admin.gallery', 'label' => 'Hasil Foto', 'icon' => 'M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zm9 3a3 3 0 100 6 3 3 0 000-6z'],
-                            ['route' => 'admin.qr', 'label' => 'Unduhan QR', 'icon' => 'M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 4h3m4 0h0m-4-4v3m0 4v0'],
+                            // ['route' => 'admin.qr', 'label' => 'Unduhan QR', 'icon' => 'M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 4h3m4 0h0m-4-4v3m0 4v0'],
                         ];
                     @endphp
 
@@ -90,7 +90,7 @@
                 <div class="flex items-center gap-4 shrink-0">
                     <a href="{{ url('/') }}" target="_blank"
                         class="text-xs font-medium text-slate-500 hover:text-blue-600 transition">
-                        Web Photobooth ↗
+                        Lihat Web Photobooth 
                     </a>
 
                     <div class="flex items-center gap-2.5 pl-4 border-l border-slate-200">

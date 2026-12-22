@@ -30,6 +30,17 @@ return [
 
     'disks' => [
 
+        'google' => [
+            'driver'        => 'google',
+            'folder'        => env('GOOGLE_DRIVE_FOLDER_ID'),
+            'client_id'     => env('GOOGLE_OAUTH_CLIENT_ID'),
+            'client_secret' => env('GOOGLE_OAUTH_CLIENT_SECRET'),
+            'refresh_token' => env('GOOGLE_OAUTH_REFRESH_TOKEN'),
+        ],
+
+
+
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

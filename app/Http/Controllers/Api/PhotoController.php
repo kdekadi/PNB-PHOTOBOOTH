@@ -5,9 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\CatalogCache;
 use Carbon\Carbon;
+use Google\Client as GoogleClient;
+use Google\Service\Drive as GoogleDrive;
+use Google\Service\Drive\DriveFile;
+use Google\Service\Drive\Permission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -37,6 +42,75 @@ class PhotoController extends Controller
             )
             ->first();
     }
+
+    // Upload file hasil akhir langsung ke Google Drive menggunakan Service Account.
+    private function uploadToGoogleDrive(string $localFullPath, string $fileName, string $mimeType = 'image/png'): ?array
+    {
+        $folderId     = config('filesystems.disks.google.folder') ?: env('GOOGLE_DRIVE_FOLDER_ID');
+        $clientId     = config('filesystems.disks.google.client_id') ?: env('GOOGLE_OAUTH_CLIENT_ID');
+        $clientSecret = config('filesystems.disks.google.client_secret') ?: env('GOOGLE_OAUTH_CLIENT_SECRET');
+        $refreshToken = config('filesystems.disks.google.refresh_token') ?: env('GOOGLE_OAUTH_REFRESH_TOKEN');
+
+        if (empty($folderId) || empty($clientId) || empty($clientSecret) || empty($refreshToken)) {
+            Log::warning('Google Drive OAuth upload dilewati: kredensial atau folder ID belum lengkap.', [
+                'has_folder_id'     => ! empty($folderId),
+                'has_client_id'     => ! empty($clientId),
+                'has_client_secret' => ! empty($clientSecret),
+                'has_refresh_token' => ! empty($refreshToken),
+            ]);
+
+            return null;
+        }
+
+        try {
+            $client = new GoogleClient();
+            $client->setClientId($clientId);
+            $client->setClientSecret($clientSecret);
+            $client->setAccessType('offline');
+            $client->addScope(GoogleDrive::DRIVE_FILE);
+
+            $tokenData = $client->fetchAccessTokenWithRefreshToken($refreshToken);
+            if (isset($tokenData['error'])) {
+                throw new \RuntimeException('Gagal refresh token OAuth: ' . ($tokenData['error_description'] ?? $tokenData['error']));
+            }
+
+            $service = new GoogleDrive($client);
+
+            $fileMetadata = new DriveFile([
+                'name'    => $fileName,
+                'parents' => [$folderId],
+            ]);
+
+            $uploaded = $service->files->create($fileMetadata, [
+                'data'       => file_get_contents($localFullPath),
+                'mimeType'   => $mimeType,
+                'uploadType' => 'multipart',
+                'fields'     => 'id, webViewLink',
+            ]);
+
+            $permission = new Permission([
+                'type' => 'anyone',
+                'role' => 'reader',
+            ]);
+            $service->permissions->create($uploaded->id, $permission);
+
+            $webViewLink = $uploaded->getWebViewLink();
+            if (! $webViewLink) {
+                $meta = $service->files->get($uploaded->id, ['fields' => 'webViewLink']);
+                $webViewLink = $meta->getWebViewLink();
+            }
+
+            return [
+                'gdrive_file_id' => $uploaded->id,
+                'gdrive_web_url' => $webViewLink,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Google Drive OAuth upload gagal: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
 
     // POST /api/photos/segment (publik, dibatasi throttle di route)
     // Menerima foto orang, membalas PNG tanpa latar + token. Foto asli tidak disimpan.
@@ -178,9 +252,6 @@ class PhotoController extends Controller
         $filename = Str::random(40) . '.' . $ext;
         $path = $file->storeAs('results', $filename, 'local');
 
-        $driveFileId = null;
-        $gdriveWebUrl = null;
-
         $frameName = $row->id_frames
             ? DB::table('frames')->where('id_frames', $row->id_frames)->value('name')
             : null;
@@ -189,7 +260,6 @@ class PhotoController extends Controller
             : null;
 
         $dt = $row->created_at ? Carbon::parse($row->created_at) : now();
-        $folderPath = $dt->format('Y/m/d');
         $frameSlug = Str::slug($frameName ?? 'no-frame');
         $bgSlug = Str::slug($bgName ?? 'no-bg');
         $driveFileName = sprintf(
@@ -200,72 +270,23 @@ class PhotoController extends Controller
             $bgSlug,
             $ext
         );
-        $remotePath = "{$folderPath}/{$driveFileName}";
 
-        try {
-            $stream = Storage::disk('local')->readStream($path);
-            $uploaded = false;
+        $localFullPath = Storage::disk('local')->path($path);
+        $mimeType = $file->getMimeType() ?: 'image/png';
+        $driveResult = $this->uploadToGoogleDrive($localFullPath, $driveFileName, $mimeType);
 
-            if ($stream !== null) {
-                $uploaded = Storage::disk('google')->put($remotePath, $stream);
-                if (is_resource($stream)) {
-                    fclose($stream);
-                }
-            }
-
-            if ($uploaded) {
-                $driveFileId = $remotePath;
-
-                try {
-                    $adapter = Storage::disk('google')->getAdapter();
-                    if (method_exists($adapter, 'getService')) {
-                        $service = $adapter->getService();
-                        $fileId = method_exists($adapter, 'getFileId')
-                            ? $adapter->getFileId($remotePath)
-                            : null;
-
-                        if ($fileId) {
-                            $driveFileId = $fileId;
-                            $permission = new \Google\Service\Drive\Permission([
-                                'type' => 'anyone',
-                                'role' => 'reader',
-                            ]);
-                            $service->permissions->create($fileId, $permission);
-
-                            $meta = $service->files->get($fileId, ['fields' => 'webViewLink']);
-                            $gdriveWebUrl = $meta->getWebViewLink();
-                        }
-                    }
-                } catch (\Throwable $permError) {
-                    report($permError);
-                }
-
-                if (! $gdriveWebUrl) {
-                    try {
-                        $gdriveWebUrl = Storage::disk('google')->url($remotePath);
-                    } catch (\Throwable $urlError) {
-                        $folderId = config('filesystems.disks.google.folder');
-                        $gdriveWebUrl = $folderId
-                            ? "https://drive.google.com/drive/folders/{$folderId}"
-                            : null;
-                    }
-                }
-            }
-        } catch (\Throwable $driveError) {
-            report($driveError);
-            $driveFileId = null;
-            $gdriveWebUrl = null;
-        }
-
+        $driveFileId = $driveResult['gdrive_file_id'] ?? null;
+        $gdriveWebUrl = $driveResult['gdrive_web_url'] ?? null;
         $isGalleryPublic = $request->boolean('share_to_gallery', false);
 
         DB::table('photo_results')
             ->where('id_photo_results', $row->id_photo_results)
             ->update([
-                'storage_path'      => $path,
-                'gdrive_file_id'    => $driveFileId,
-                'gdrive_web_url'    => $gdriveWebUrl,
-                'is_gallery_public' => $isGalleryPublic,
+                'storage_path'        => $path,
+                'gdrive_file_id'      => $driveFileId,
+                'gdrive_web_url'      => $gdriveWebUrl,
+                'is_gallery_public'   => $isGalleryPublic,
+                'gallery_approved_at' => $isGalleryPublic ? now() : null,
             ]);
 
         if ($isGalleryPublic) {

@@ -6,6 +6,24 @@
     <title>PNB Photobooth — Politeknik Negeri Bali</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
+        /* baru */
+        @keyframes emblemFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-emblem-float {
+            animation: emblemFloat 5s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .animate-camera-pulse,
+            .animate-emblem-float {
+                animation: none;
+            }
+        }
+        /* --- */
+
         @keyframes cameraPulse {
             0%, 100% {
                 transform: scale(1);
@@ -31,7 +49,7 @@
         }
     </style>
 </head>
-<body class="bg-[#f4f7fb] text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
+<body class="bg-[#eef3fa] text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
     {{-- Navbar --}}
     @include('landingpage.partials.navbar')
 
@@ -73,82 +91,95 @@
     </div>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {{-- ================= STEP 1: BERANDA ================= --}}
-        <section id="step1Section" class="space-y-6">
-            <div class="rounded-3xl bg-gradient-to-br from-[#eef3fb] via-[#e8effa] to-[#dce7f8] border border-slate-200/80 p-7 sm:p-10 lg:p-12 grid lg:grid-cols-12 gap-8 items-center">
-                <div class="lg:col-span-7 space-y-5">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0a1e5e] text-white text-[11px] font-bold tracking-wide uppercase">
-                        Studio Resmi Politeknik Negeri Bali
-                    </span>
 
-                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0a1e5e] leading-[1.12]">
-                        Abadikan momen kampusmu dalam hitungan detik
-                    </h1>
+{{-- ================= STEP 1: BERANDA ================= --}}
+<section id="step1Section" class="relative py-2 sm:py-4">
+    <div class="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-white via-[#f8faff] to-[#eef4fc] border border-slate-200/90 shadow-[0_20px_50px_rgba(15,23,42,0.08)]">
+        {{-- Dekorasi lembut di sisi kanan --}}
+        <div class="pointer-events-none absolute -top-28 -right-20 w-[440px] h-[440px] rounded-full border border-amber-300/45"></div>
+        <div class="pointer-events-none absolute -bottom-24 right-12 w-80 h-80 rounded-full bg-sky-200/40 blur-2xl"></div>
 
-                    <p class="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-                        Pilih layout foto yang kamu mau, ambil foto dengan preview besar di sebelahnya, lalu pilih frame yang sesuai layout, background, dan fitur AI opsional sebelum mencetak hasil serta 2 QR Code.
-                    </p>
-
-                    <div class="pt-2 flex flex-wrap items-center gap-4">
-                        <button type="button" onclick="showStep(2)"
-                            class="group animate-camera-pulse inline-flex items-center gap-3 px-7 py-4 rounded-2xl bg-[#0a1e5e] hover:bg-blue-950 text-white font-extrabold text-sm sm:text-base shadow-lg transition cursor-pointer">
-                            <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
-                            </span>
-                            <span>Mulai Foto</span>
-                            <span class="text-amber-300 transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
-                        </button>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2 pt-2 text-xs font-semibold text-slate-700">
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Single, Strip &amp; Grid</span>
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Kamera &amp; Preview Fullscreen</span>
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Frame Sesuai Layout</span>
-                        <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200">Unduh &amp; 2 QR Code</span>
-                    </div>
+        <div class="relative p-7 sm:p-10 lg:px-14 lg:py-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {{-- Kiri --}}
+            <div class="lg:col-span-7 space-y-5">
+                <div class="flex items-center gap-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-slate-500">
+                    {{-- <span class="w-5 h-[2px] bg-amber-400 shrink-0"></span> --}}
+                    <span>Politeknik Negeri Bali</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-[#0a1e5e]">Photobooth</span>
                 </div>
 
-                <div class="lg:col-span-5 flex justify-center">
-                    <div class="animate-camera-float relative w-64 sm:w-72 bg-white rounded-3xl border-2 border-slate-200 p-5 shadow-xl space-y-4">
-                        <div class="flex items-center justify-between">
-                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                Studio Siap
-                            </span>
-                            <span class="text-[11px] font-mono text-slate-400">PNB-BOOTH</span>
-                        </div>
 
-                        <div class="h-36 rounded-2xl bg-gradient-to-br from-[#0a1e5e] via-blue-800 to-slate-900 flex flex-col items-center justify-center text-white">
-                            <div class="w-16 h-16 rounded-full border-4 border-amber-400/90 flex items-center justify-center bg-white/10">
-                                <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                </svg>
-                            </div>
-                            <span class="mt-2.5 text-[11px] font-semibold text-blue-100">Klik "Mulai Foto" untuk memilih layout</span>
-                        </div>
+                <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.12] tracking-tight">
+                    Abadikan momen<br>
+                    kampusmu dalam hitungan<br>
+                    <span class="text-amber-500">detik</span>
+                </h1>
 
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                                <div class="text-xs font-extrabold text-[#0a1e5e]">Single–8</div>
-                                <div class="text-[10px] text-slate-400">Strip &amp; Grid</div>
-                            </div>
-                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                                <div class="text-xs font-extrabold text-[#0a1e5e]">Zoom</div>
-                                <div class="text-[10px] text-slate-400">Preview Full</div>
-                            </div>
-                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                                <div class="text-xs font-extrabold text-[#0a1e5e]">2 QR</div>
-                                <div class="text-[10px] text-slate-400">Lokal &amp; Drive</div>
-                            </div>
-                        </div>
+                <p class="text-sm sm:text-[15px] text-slate-600 max-w-xl leading-relaxed">
+                    Pilih layout foto yang kamu mau, ambil foto dengan preview besar di sebelahnya, lalu pilih frame yang sesuai layout, background, dan fitur AI opsional sebelum mencetak hasil serta QR Code.
+                </p>
+
+                <div class="pt-1">
+                    <button type="button" onclick="showStep(2)"
+                        class="group animate-camera-pulse inline-flex items-center gap-3 pl-3 pr-6 py-2.5 rounded-full bg-[#0a1e5e] hover:bg-blue-950 text-white font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+                        <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </span>
+                        <span>Mulai Foto</span>
+                        <span class="text-blue-200 transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Kanan: Stage Logo PNB Photobooth --}}
+            <div class="lg:col-span-5 flex justify-center">
+                <div class="relative animate-emblem-float w-64 sm:w-72 lg:w-80 flex items-center justify-center">
+                    {{-- Halo lembut di belakang logo --}}
+                    <div class="absolute inset-4 rounded-full bg-gradient-to-tr from-blue-200/50 via-sky-100/60 to-amber-100/60 blur-2xl"></div>
+
+                    {{-- Bingkai bersih --}}
+                    <div class="relative w-full aspect-square rounded-[36px] bg-white/90 border border-slate-200/80 shadow-[0_18px_40px_rgba(10,30,94,0.10)] p-6 flex items-center justify-center overflow-hidden">
+                        <img
+                            src="{{ asset('images/logo-pnb-photobooth.png') }}"
+                            alt="PNB Photobooth"
+                            decoding="async"
+                            class="w-full h-full object-contain mix-blend-multiply select-none"
+                        >
+
                     </div>
                 </div>
             </div>
-        </section>
+        </div>
+
+        {{-- Strip fitur bawah --}}
+        <div class="border-t border-slate-200/80 bg-white/75 px-6 sm:px-10 lg:px-14 py-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-[13px] font-semibold text-slate-700">
+                <div class="flex items-center gap-2.5 lg:border-r lg:border-slate-200 lg:pr-4">
+                    <span class="w-2 h-2 rounded-full bg-[#0a1e5e]"></span>
+                    <span>Single, Strip &amp; Grid</span>
+                </div>
+                <div class="flex items-center gap-2.5 lg:border-r lg:border-slate-200 lg:pr-4">
+                    <span class="w-2 h-2 rounded-full bg-[#0a1e5e]"></span>
+                    <span>Kamera &amp; Preview</span>
+                </div>
+                <div class="flex items-center gap-2.5 lg:border-r lg:border-slate-200 lg:pr-4">
+                    <span class="w-2 h-2 rounded-full bg-[#0a1e5e]"></span>
+                    <span>Frame dan Virtual Background</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span>Unduh dengan QR Code</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+     
 
         {{-- ================= STEP 2: PEMILIHAN LAYOUT ================= --}}
         <section id="step2Section" class="hidden space-y-6">
