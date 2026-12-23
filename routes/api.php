@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\FrameController;
 use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PhotoResultController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Http;
 use App\Http\Controllers\Api\GalleryController;
 
 
@@ -27,6 +28,20 @@ Route::get('/gallery/{id}/image', [GalleryController::class, 'image']);
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 // Rute Publik Pengunjung (Tanpa Login — khusus data aktif)
+Route::get('/health/ai', function () {
+    try {
+        $response = Http::timeout(3)->get(rtrim(config('services.ai.url'), '/') . '/health');
+
+        if ($response->successful() && $response->json('status') === 'online') {
+            return response()->json(['status' => 'online']);
+        }
+
+        return response()->json(['status' => 'offline'], 503);
+    } catch (\Throwable $e) {
+        return response()->json(['status' => 'offline'], 503);
+    }
+})->middleware('throttle:30,1');
+
 Route::get('/booth/bootstrap', BoothBootstrapController::class);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/frames', [FrameController::class, 'index']);

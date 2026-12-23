@@ -91,6 +91,10 @@
     </div>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div id="networkStatusBanner" role="status" aria-live="polite"
+            class="p-3 rounded-xl border text-sm bg-slate-50 text-slate-700 border-slate-200">
+            Memeriksa koneksi layanan AI...
+        </div>
 
 {{-- ================= STEP 1: BERANDA ================= --}}
 <section id="step1Section" class="relative py-2 sm:py-4">
@@ -397,6 +401,10 @@
                         </div>
 
                         <div id="aiStatusBanner" class="hidden p-2.5 rounded-lg text-xs bg-blue-50 text-blue-800 border border-blue-200"></div>
+                        <button type="button" id="btnRetryAiProcessing"
+                            class="hidden py-2 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold cursor-pointer">
+                            Ulangi Proses AI
+                        </button>
                     </div>
                 </div>
             </div>
@@ -687,6 +695,37 @@
                 : 'p-2.5 rounded-lg text-xs bg-blue-50 text-blue-800 border border-blue-200';
             box.classList.remove('hidden');
         }
+
+        async function checkAiConnectionStatus() {
+            const box = document.getElementById('networkStatusBanner');
+            if (!navigator.onLine) {
+                box.textContent = 'Koneksi jaringan terputus. Periksa jaringan; proses AI dapat dicoba kembali setelah koneksi pulih.';
+                box.className = 'p-3 rounded-xl border text-sm bg-rose-50 text-rose-700 border-rose-200';
+                return false;
+            }
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 5000);
+            try {
+                const response = await apiFetch(`${API_BASE}/health/ai`, { signal: controller.signal });
+                if (!response.ok) throw new Error('Layanan AI tidak tersedia');
+
+                box.textContent = 'Koneksi jaringan dan layanan AI tersedia.';
+                box.className = 'p-3 rounded-xl border text-sm bg-emerald-50 text-emerald-800 border-emerald-200';
+                return true;
+            } catch (_) {
+                box.textContent = 'Layanan AI belum dapat dijangkau. Periksa koneksi atau server AI; aplikasi akan memeriksa ulang otomatis.';
+                box.className = 'p-3 rounded-xl border text-sm bg-amber-50 text-amber-800 border-amber-200';
+                return false;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        window.addEventListener('online', checkAiConnectionStatus);
+        window.addEventListener('offline', checkAiConnectionStatus);
+        checkAiConnectionStatus();
+        setInterval(checkAiConnectionStatus, 30000);
 
         function syncAiPanelVisibility() {
             const completed = allSlotsCompleted();
@@ -1503,6 +1542,8 @@
         async function applyAiBackgroundToAllPhotos({ silentSuccess = false } = {}) {
             if (!allSlotsCompleted()) return;
             const btn = document.getElementById('btnProcessRemoveBg');
+            const retryBtn = document.getElementById('btnRetryAiProcessing');
+            retryBtn.classList.add('hidden');
             btn.disabled = true;
             btn.textContent = 'Memproses...';
             setAiBanner('Memisahkan subjek foto & menggabungkan dengan background pilihan...');
@@ -1532,8 +1573,10 @@
                 if (!silentSuccess) {
                     setAiBanner('Hapus BG & background selesai diterapkan pada preview foto.');
                 }
+                retryBtn.classList.add('hidden');
             } catch (err) {
                 setAiBanner(err.message, 'error');
+                retryBtn.classList.remove('hidden');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Terapkan Hapus BG & Background';
@@ -1660,6 +1703,10 @@
         });
 
         document.getElementById('btnProcessRemoveBg').addEventListener('click', () => {
+            applyAiBackgroundToAllPhotos({ silentSuccess: false });
+        });
+
+        document.getElementById('btnRetryAiProcessing').addEventListener('click', () => {
             applyAiBackgroundToAllPhotos({ silentSuccess: false });
         });
 
@@ -1824,7 +1871,7 @@
                 document.getElementById('qrDirectUrl').textContent = json.download_url || '-';
 
                 renderQr('qrDriveBox', json.gdrive_url);
-                document.getElementById('qrDriveUrl').textContent = json.gdrive_url || 'Belum tersedia di Google Drive';
+                document.getElementById('qrDriveUrl').textContent = json.gdrive_url || json.gdrive_message || 'Google Drive belum tersedia';
             } catch (err) {
                 alert(err.message);
             } finally {

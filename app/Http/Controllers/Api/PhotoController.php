@@ -10,6 +10,7 @@ use Google\Service\Drive as GoogleDrive;
 use Google\Service\Drive\DriveFile;
 use Google\Service\Drive\Permission;
 use Illuminate\Http\Request;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -186,18 +187,19 @@ class PhotoController extends Controller
 
         try {
             $response = Http::timeout(120)
+                ->retry(2, 1000, fn ($exception) => $exception instanceof ConnectionException)
                 ->attach(
                     'file',
                     file_get_contents($file->getRealPath()),
                     'photo.' . ($file->extension() ?: 'png')
                 )
-                ->post(rtrim($aiUrl, '/') . '/segment');
+                ->post(rtrim($aiUrl, '/') . '/process');
 
             if ($response->failed()) {
                 throw new \RuntimeException('Layanan AI gagal, status ' . $response->status());
             }
 
-            $processSeconds = $response->header('X-Process-Time');
+            $processSeconds = $response->header('X-Processing-Time');
 
             DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
                 'status'       => 'completed',
@@ -277,6 +279,12 @@ class PhotoController extends Controller
 
         $driveFileId = $driveResult['gdrive_file_id'] ?? null;
         $gdriveWebUrl = $driveResult['gdrive_web_url'] ?? null;
+        $driveConfigured = collect([
+            config('filesystems.disks.google.folder'),
+            config('filesystems.disks.google.client_id'),
+            config('filesystems.disks.google.client_secret'),
+            config('filesystems.disks.google.refresh_token'),
+        ])->every(fn ($value) => filled($value));
         $isGalleryPublic = $request->boolean('share_to_gallery', false);
 
         DB::table('photo_results')
@@ -296,9 +304,12 @@ class PhotoController extends Controller
         return response()->json([
             'message'           => 'Hasil tersimpan',
             'id_photo_results'  => $row->id_photo_results,
-            'download_url'      => url('/api/download/' . $token),
+            'download_url'      => rtrim(config('app.photobooth_public_url'), '/') . '/api/download/' . $token,
             'image_url'         => url('/api/gallery/' . $row->id_photo_results . '/image'),
             'gdrive_url'        => $gdriveWebUrl,
+            'gdrive_message'    => $gdriveWebUrl
+                ? 'File tersedia di Google Drive.'
+                : ($driveConfigured ? 'Upload ke Google Drive gagal. Periksa log Laravel dan konfigurasi folder/izin Drive.' : 'Google Drive belum dikonfigurasi. Atur kredensial OAuth dan folder ID pada .env.'),
             'is_gallery_public' => $isGalleryPublic,
         ], 201);
     }

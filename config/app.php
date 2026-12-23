@@ -53,6 +53,7 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+    'photobooth_public_url' => env('PHOTOBOOTH_PUBLIC_URL', env('APP_URL', 'http://localhost')),
 
     /*
     |--------------------------------------------------------------------------

@@ -21,6 +21,16 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Integrasi layanan AI v2
+
+Laravel mengirim foto dari `POST /api/photos/segment` ke endpoint `POST /process` pada layanan FastAPI AI v2. Foto dikirim sebagai multipart dengan field `file`. AI v2 mengembalikan PNG dan header `X-Processing-Time`. URL dasar layanan diatur lewat `AI_SERVICE_URL` pada `.env` (default `http://127.0.0.1:8001`). Layanan juga menyediakan pemeriksaan kesehatan di `/health`.
+
+Halaman photobooth mengecek koneksi jaringan dan AI saat dibuka, ketika status jaringan browser berubah, dan setiap 30 detik. Jika pemrosesan gagal, pengunjung dapat menekan **Ulangi Proses AI**. Laravel mengulang permintaan dua kali untuk kegagalan koneksi.
+
+Untuk QR unduhan yang dipindai dari ponsel, set `PHOTOBOOTH_PUBLIC_URL` ke alamat server Laravel yang bisa dijangkau ponsel (misalnya `http://192.168.1.20:8000` untuk jaringan lokal). Jangan gunakan `localhost` atau `127.0.0.1` untuk URL QR. QR Google Drive baru tersedia setelah folder ID dan kredensial OAuth di `.env` valid.
+
+Catatan pemulihan setelah pull GitHub pada 22 Desember 2026 tersedia di [docs/catatan-pemulihan-2026-12-22.md](docs/catatan-pemulihan-2026-12-22.md).
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
