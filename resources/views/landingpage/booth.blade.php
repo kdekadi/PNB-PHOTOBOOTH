@@ -388,16 +388,38 @@
                             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Siap Dipakai</span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-2.5">
+                            <div>
+                                <p class="text-xs font-bold text-slate-900">Hapus latar belakang</p>
+                                <p class="text-[11px] text-slate-500">Pisahkan subjek dan terapkan background pilihan.</p>
+                            </div>
                             <button type="button" id="btnProcessRemoveBg"
-                                class="py-2.5 px-3 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
+                                class="w-full py-2.5 px-3 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
                                 Terapkan Hapus BG &amp; Background
                             </button>
+                        </div>
 
-                            <button type="button" id="btnTriggerEnhance"
-                                class="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 text-xs font-bold transition cursor-pointer">
-                                Peningkatan Resolusi
-                            </button>
+                        <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-2.5">
+                            <div>
+                                <p class="text-xs font-bold text-slate-900">Kualitas foto &amp; wajah</p>
+                                <p class="text-[11px] text-slate-500">Jalankan terpisah dari penghapusan background.</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <button type="button" id="btnTriggerEnhance"
+                                    class="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 text-xs font-bold transition cursor-pointer">
+                                    Peningkatan Resolusi
+                                </button>
+                                <button type="button" id="btnEnhanceFace"
+                                    class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
+                                    Perbaiki Wajah (GFPGAN)
+                                </button>
+                            </div>
+                            <label for="faceEnhanceStrength" class="block text-[11px] font-semibold text-slate-700">
+                                Kekuatan penghalusan wajah: <span id="faceEnhanceStrengthValue">40%</span>
+                            </label>
+                            <input id="faceEnhanceStrength" type="range" min="0.10" max="1.00" step="0.05" value="0.40"
+                                class="w-full accent-violet-600 cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-slate-500"><span>Lebih natural</span><span>Lebih kuat</span></div>
                         </div>
 
                         <div id="aiStatusBanner" class="hidden p-2.5 rounded-lg text-xs bg-blue-50 text-blue-800 border border-blue-200"></div>
@@ -1751,6 +1773,51 @@
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Peningkatan Resolusi';
+            }
+        });
+
+        const faceEnhanceStrength = document.getElementById('faceEnhanceStrength');
+        faceEnhanceStrength.addEventListener('input', () => {
+            document.getElementById('faceEnhanceStrengthValue').textContent = `${Math.round(Number(faceEnhanceStrength.value) * 100)}%`;
+        });
+
+        document.getElementById('btnEnhanceFace').addEventListener('click', async () => {
+            if (!allSlotsCompleted()) return;
+            const sourceList = workingPhotoBlobs.length === rawCapturedBlobs.length ? workingPhotoBlobs : rawCapturedBlobs;
+            const btn = document.getElementById('btnEnhanceFace');
+            btn.disabled = true;
+            btn.textContent = 'Memperbaiki wajah...';
+            setAiBanner('Menghaluskan wajah dengan GFPGAN...');
+
+            try {
+                const enhanced = [];
+                for (const photo of sourceList) {
+                    const form = new FormData();
+                    form.append('photo', photo, 'photo.png');
+                    form.append('strength', faceEnhanceStrength.value);
+
+                    const response = await apiFetch(`${API_BASE}/photos/enhance-face`, {
+                        method: 'POST',
+                        body: form,
+                    });
+                    const contentType = response.headers.get('content-type') || '';
+                    if (!response.ok) {
+                        const error = contentType.includes('application/json')
+                            ? await response.json().catch(() => null)
+                            : null;
+                        throw new Error(error?.message || `Perbaikan wajah gagal (HTTP ${response.status}).`);
+                    }
+                    enhanced.push(await response.blob());
+                }
+
+                workingPhotoBlobs = enhanced;
+                renderSlots();
+                setAiBanner(`Perbaikan wajah selesai dengan kekuatan ${Math.round(Number(faceEnhanceStrength.value) * 100)}%.`);
+            } catch (err) {
+                setAiBanner(err.message || 'Gagal memperbaiki wajah.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Perbaiki Wajah (GFPGAN)';
             }
         });
 

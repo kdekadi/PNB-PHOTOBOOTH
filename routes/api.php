@@ -54,6 +54,7 @@ Route::get('/backgrounds/{id}', [BackgroundController::class, 'show']);
 
 // Alur Foto Pengunjung: segmentasi AI -> unggah hasil akhir -> unduh lewat token QR
 Route::post('/photos/segment', [PhotoController::class, 'segment'])->middleware('throttle:10,1');
+Route::post('/photos/enhance-face', [PhotoController::class, 'enhanceFace'])->middleware('throttle:10,1');
 Route::post('/photos/{token}/final', [PhotoController::class, 'final'])->middleware('throttle:15,1');
 Route::get('/download/{token}', [PhotoController::class, 'download'])->middleware('throttle:30,1');
 

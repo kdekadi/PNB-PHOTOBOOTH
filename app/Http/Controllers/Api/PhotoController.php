@@ -20,6 +20,48 @@ use Illuminate\Validation\Rule;
 
 class PhotoController extends Controller
 {
+    // POST /api/photos/enhance-face: proxy perbaikan wajah ke layanan GFPGAN.
+    public function enhanceFace(Request $request)
+    {
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'strength' => ['required', 'numeric', 'between:0,1'],
+        ]);
+
+        $aiUrl = rtrim((string) config('services.ai.url'), '/');
+        if ($aiUrl === '') {
+            return response()->json(['message' => 'Layanan AI belum dikonfigurasi.'], 502);
+        }
+
+        try {
+            $response = Http::timeout(120)
+                ->retry(2, 1000, fn ($exception) => $exception instanceof ConnectionException)
+                ->attach(
+                    'file',
+                    file_get_contents($data['photo']->getRealPath()),
+                    'photo.' . ($data['photo']->extension() ?: 'png')
+                )
+                ->post($aiUrl . '/enhance-face', [
+                    'strength' => (float) $data['strength'],
+                ]);
+
+            if ($response->failed()) {
+                return response()->json([
+                    'message' => 'Perbaikan wajah gagal diproses oleh layanan AI.',
+                ], 502);
+            }
+
+            return response($response->body(), 200)
+                ->header('Content-Type', $response->header('Content-Type') ?: 'image/png');
+        } catch (\Throwable $exception) {
+            Log::warning('GFPGAN face enhancement request failed', [
+                'message' => $exception->getMessage(),
+            ]);
+
+            return response()->json(['message' => 'Layanan perbaikan wajah tidak dapat dijangkau.'], 502);
+        }
+    }
+
     // Mencari data foto berdasarkan token. Yang disimpan hanya hash token.
     private function findByToken(string $token)
     {
