@@ -7,7 +7,7 @@
 @endphp
 
 <!-- Table Card -->
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <!-- Filter Toolbar -->
     <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
@@ -16,17 +16,17 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
                 <input type="search" id="search-input" placeholder="Cari {{ strtolower($singular) }}..."
-                    class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white">
+                    class="w-full rounded-lg border border-slate-200 bg-[#f8f7fc] py-2 pl-9 pr-3 text-sm focus:border-blue-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/15">
             </div>
 
             <select id="filter-category"
-                class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white">
+                class="rounded-lg border border-slate-200 bg-[#f8f7fc] px-3 py-2 text-sm text-slate-700 focus:border-blue-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/15">
                 <option value="">Semua Kategori</option>
             </select>
 
             @if ($isFrame)
                 <select id="filter-layout"
-                    class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white">
+                    class="rounded-lg border border-slate-200 bg-[#f8f7fc] px-3 py-2 text-sm text-slate-700 focus:border-blue-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/15">
                     {{-- <option value="">Semua Layout</option> --}}
                     <option value="single">Single</option>
                     <option value="strip_2">Strip 2</option>
@@ -44,7 +44,7 @@
     <!-- Table -->
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
-            <thead class="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+            <thead class="border-b border-slate-100 bg-[#f8f7fc] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                     <th class="py-3 px-4 w-16">Gambar</th>
                     <th class="py-3 px-4">Nama & Path Storage</th>
@@ -83,7 +83,7 @@
             <div>
                 <label for="field-name" class="block text-xs font-medium text-slate-700 mb-1.5">Nama {{ $singular }}</label>
                 <input type="text" id="field-name" name="name" required placeholder="{{ $placeholder }}"
-                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
             </div>
 
             <div class="{{ $isFrame ? 'grid grid-cols-2 gap-3' : '' }}">
@@ -93,7 +93,7 @@
                         <a href="{{ route('admin.categories') }}" class="text-[11px] text-blue-600 hover:underline">Kelola</a>
                     </div>
                     <select id="field-category" name="id_categories"
-                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
                         {{-- <option value="">Tanpa Kategori</option> --}}
                     </select>
                 </div>
@@ -102,7 +102,7 @@
                     <div>
                         <label for="field-layout" class="block text-xs font-medium text-slate-700 mb-1.5">Layout</label>
                         <select id="field-layout" name="layout"
-                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
                             <option value="single">Single</option>
                             <option value="strip_2">Strip 2</option>
                             <option value="strip_3">Strip 3</option>
@@ -117,10 +117,10 @@
             <div>
                 <label for="field-image" class="block text-xs font-medium text-slate-700 mb-1.5">File Gambar (PNG/JPG/WEBP)</label>
                 <input type="file" id="field-image" name="image" accept="image/png,image/jpeg,image/webp"
-                    class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-slate-50 file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer">
+                    class="w-full rounded-lg border border-slate-300 bg-[#f8f7fc] px-2.5 py-1.5 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-[#071f57] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#102d68] cursor-pointer">
                 <p id="field-image-hint" class="text-[11px] text-slate-400 mt-1">Maks. 10 MB. Disimpan ke Laravel storage.</p>
 
-                <div id="image-preview-wrap" class="hidden mt-2.5 p-2 rounded-lg border border-slate-200 bg-slate-50 flex items-center gap-3">
+                <div id="image-preview-wrap" class="hidden mt-2.5 p-2 rounded-lg border border-slate-200 bg-[#f8f7fc] flex items-center gap-3">
                     <img id="image-preview-img" src="" alt="Pratinjau" class="w-11 h-11 rounded object-cover border border-slate-200 bg-white shrink-0">
                     <div id="image-preview-path" class="text-[11px] font-mono text-slate-500 truncate"></div>
                 </div>
@@ -138,7 +138,7 @@
                     Batal
                 </button>
                 <button type="submit" id="btn-crud-submit"
-                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white rounded-lg text-sm font-medium transition cursor-pointer">
+                    class="rounded-lg bg-[#071f57] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#102d68] disabled:opacity-60 cursor-pointer">
                     Simpan
                 </button>
             </div>
@@ -357,15 +357,15 @@
             const layoutLabel = LAYOUT_LABELS[item.layout] || item.layout || 'Single';
 
             const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50/70 transition';
+            tr.className = 'transition hover:bg-[#f8f7fc]';
 
             tr.innerHTML = `
                 <td class="py-3 px-4">
                     ${thumbUrl
-                        ? `<button type="button" data-preview class="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer">
+                        ? `<button type="button" data-preview class="block rounded-lg overflow-hidden border border-slate-200 bg-[#f8f7fc] cursor-pointer">
                                <img src="${escapeHtml(thumbUrl)}" alt="${safeName}" loading="lazy" decoding="async" class="w-10 h-10 object-cover">
                            </button>`
-                        : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">-</div>`
+                        : `<div class="w-10 h-10 rounded-lg border border-slate-200 bg-[#f8f7fc] flex items-center justify-center text-[10px] text-slate-400">-</div>`
                     }
                 </td>
                 <td class="py-3 px-4">
@@ -381,8 +381,8 @@
                     </span>
                 </td>
                 <td class="py-3 px-4 text-right whitespace-nowrap space-x-3">
-                    <button type="button" data-edit class="text-xs font-medium text-slate-600 hover:text-blue-600 cursor-pointer">Edit</button>
-                    <button type="button" data-del class="text-xs font-medium text-slate-400 hover:text-rose-600 cursor-pointer">Hapus</button>
+                    <button type="button" data-edit class="inline-flex items-center rounded-md border border-amber-500 bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-amber-950 transition hover:border-amber-600 hover:bg-amber-600 cursor-pointer">Edit</button>
+                    <button type="button" data-del class="inline-flex items-center rounded-md border border-rose-600 bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:border-rose-700 hover:bg-rose-700 cursor-pointer">Hapus</button>
                 </td>
             `;
 

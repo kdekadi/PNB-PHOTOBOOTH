@@ -6,19 +6,16 @@ use App\Http\Controllers\Api\BackgroundController;
 use App\Http\Controllers\Api\BoothBootstrapController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FrameController;
+use App\Http\Controllers\Api\GalleryController;
 use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PhotoResultController;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Http;
-use App\Http\Controllers\Api\GalleryController;
-
-
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->group(function () {
     Route::view('/login', 'admin.login');
     Route::view('/dashboard', 'admin.dashboard');
 });
-
 
 // Fitur Gallery
 Route::get('/gallery', [GalleryController::class, 'index']);
@@ -30,14 +27,14 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 // Rute Publik Pengunjung (Tanpa Login — khusus data aktif)
 Route::get('/health/ai', function () {
     try {
-        $response = Http::timeout(3)->get(rtrim(config('services.ai.url'), '/') . '/health');
+        $response = Http::timeout(3)->get(rtrim(config('services.ai.url'), '/').'/health');
 
         if ($response->successful() && $response->json('status') === 'online') {
             return response()->json(['status' => 'online']);
         }
 
         return response()->json(['status' => 'offline'], 503);
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         return response()->json(['status' => 'offline'], 503);
     }
 })->middleware('throttle:30,1');
@@ -62,7 +59,9 @@ Route::get('/download/{token}', [PhotoController::class, 'download'])->middlewar
 Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::patch('/me', [AuthController::class, 'updateMe']);
     Route::get('/bootstrap', [AdminDashboardController::class, 'bootstrap']);
+    Route::get('/visits/export', [AdminDashboardController::class, 'exportVisits']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{id}', [CategoryController::class, 'show']);
@@ -85,18 +84,6 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
 
     Route::delete('/photo-results/{id}', [PhotoResultController::class, 'destroy']);
 });
-
-
-
-
-
-
-
-
-
-
-
-
 
 // use Illuminate\Support\Facades\Route;
 // use App\Http\Controllers\Api\AuthController;

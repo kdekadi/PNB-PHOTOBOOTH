@@ -6,7 +6,7 @@
 
 @section('page-actions')
     <button type="button" id="btn-open-create"
-        class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition cursor-pointer">
+        class="inline-flex items-center gap-1.5 rounded-lg bg-[#071f57] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#102d68] focus:outline-none focus:ring-2 focus:ring-blue-900/25 focus:ring-offset-2 cursor-pointer">
         <span>+ Tambah Frame</span>
     </button>
 @endsection

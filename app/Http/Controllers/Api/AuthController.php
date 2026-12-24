@@ -4,15 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
     public function login(Request $request)
     {
         $data = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
@@ -26,9 +28,9 @@ class AuthController extends Controller
         $token = $user->createToken('api-token', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
-            'message'    => 'Login berhasil',
+            'message' => 'Login berhasil',
             'token_type' => 'Bearer',
-            'token'      => $token,
+            'token' => $token,
             'expires_at' => $expiresAt->toDateTimeString(),
         ]);
     }
@@ -40,10 +42,51 @@ class AuthController extends Controller
         return response()->json([
             'data' => [
                 'id_users' => $user->id_users,
-                'name'     => $user->name,
-                'email'    => $user->email,
+                'name' => $user->name,
+                'email' => $user->email,
             ],
         ]);
+    }
+
+    public function updateMe(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id_users, 'id_users'),
+            ],
+            'current_password' => ['nullable', 'required_with:new_password', 'string'],
+            'new_password' => ['nullable', 'required_with:current_password', 'string', 'min:8', 'confirmed'],
+            'new_password_confirmation' => ['nullable', 'required_with:new_password', 'string'],
+        ]);
+
+        if (
+            ! empty($data['new_password'])
+            && ! Hash::check($data['current_password'] ?? '', $user->password)
+        ) {
+            return response()->json([
+                'message' => 'Password saat ini tidak sesuai.',
+                'errors' => [
+                    'current_password' => ['Password saat ini tidak sesuai.'],
+                ],
+            ], 422);
+        }
+
+        $user->name = $data['name'];
+        $user->email = $data['email'];
+
+        if (! empty($data['new_password'])) {
+            $user->password = $data['new_password'];
+        }
+
+        $user->save();
+
+        return $this->me($request);
     }
 
     public function logout(Request $request)

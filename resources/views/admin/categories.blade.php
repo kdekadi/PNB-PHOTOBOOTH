@@ -6,14 +6,14 @@
 
 @section('page-actions')
     <button type="button" id="btn-open-create"
-        class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition cursor-pointer">
+        class="inline-flex items-center gap-1.5 rounded-lg bg-[#071f57] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#102d68] focus:outline-none focus:ring-2 focus:ring-blue-900/25 focus:ring-offset-2 cursor-pointer">
         <span>+ Tambah Kategori</span>
     </button>
 @endsection
 
 @section('content')
 <!-- Table Card -->
-<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
             <div class="relative flex-1 min-w-[200px] max-w-xs">
@@ -21,11 +21,11 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
                 <input type="search" id="search-input" placeholder="Cari kategori..."
-                    class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white">
+                    class="w-full rounded-lg border border-slate-200 bg-[#f8f7fc] py-2 pl-9 pr-3 text-sm focus:border-blue-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/15">
             </div>
 
             <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
-                <button type="button" data-type-tab="" class="type-tab px-2.5 py-1 rounded-md bg-white text-slate-900 cursor-pointer">Semua</button>
+                <button type="button" data-type-tab="" class="type-tab rounded-md bg-white px-2.5 py-1 text-[#071f57] shadow-sm cursor-pointer">Semua</button>
                 <button type="button" data-type-tab="frame" class="type-tab px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Frame</button>
                 <button type="button" data-type-tab="background" class="type-tab px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Background</button>
             </div>
@@ -36,7 +36,7 @@
 
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
-            <thead class="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+            <thead class="border-b border-slate-100 bg-[#f8f7fc] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                     <th class="py-3 px-4 w-20">ID</th>
                     <th class="py-3 px-4">Nama Kategori</th>
@@ -71,13 +71,13 @@
             <div>
                 <label for="field-name" class="block text-xs font-medium text-slate-700 mb-1.5">Nama Kategori</label>
                 <input type="text" id="field-name" name="name" required placeholder="Contoh: Wisuda, Event Kampus"
-                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
             </div>
 
             <div>
                 <label for="field-type" class="block text-xs font-medium text-slate-700 mb-1.5">Tipe Kategori</label>
                 <select id="field-type" name="type" required
-                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
                     <option value="frame">Frame</option>
                     <option value="background">Background</option>
                 </select>
@@ -89,7 +89,7 @@
                     Batal
                 </button>
                 <button type="submit" id="btn-submit"
-                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white rounded-lg text-sm font-medium transition cursor-pointer">
+                    class="rounded-lg bg-[#071f57] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#102d68] disabled:opacity-60 cursor-pointer">
                     Simpan
                 </button>
             </div>
@@ -176,14 +176,14 @@
             const typeLabel = item.type === 'background' ? 'Background' : 'Frame';
 
             const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50/70 transition';
+            tr.className = 'transition hover:bg-[#f8f7fc]';
             tr.innerHTML = `
                 <td class="py-3 px-4 font-mono text-xs text-slate-400">#${id}</td>
                 <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.name)}</td>
                 <td class="py-3 px-4 text-slate-600">${typeLabel}</td>
                 <td class="py-3 px-4 text-right whitespace-nowrap space-x-3">
-                    <button type="button" data-edit class="text-xs font-medium text-slate-600 hover:text-blue-600 cursor-pointer">Edit</button>
-                    <button type="button" data-del class="text-xs font-medium text-slate-400 hover:text-rose-600 cursor-pointer">Hapus</button>
+                    <button type="button" data-edit class="inline-flex items-center rounded-md border border-amber-500 bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-amber-950 transition hover:border-amber-600 hover:bg-amber-600 cursor-pointer">Edit</button>
+                    <button type="button" data-del class="inline-flex items-center rounded-md border border-rose-600 bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:border-rose-700 hover:bg-rose-700 cursor-pointer">Hapus</button>
                 </td>
             `;
 
@@ -245,7 +245,7 @@
             document.querySelectorAll('.type-tab').forEach((b) => {
                 const active = b === btn;
                 b.className = active
-                    ? 'type-tab px-2.5 py-1 rounded-md bg-white text-slate-900 cursor-pointer'
+                    ? 'type-tab rounded-md bg-white px-2.5 py-1 text-[#071f57] shadow-sm cursor-pointer'
                     : 'type-tab px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
             });
             renderTable();

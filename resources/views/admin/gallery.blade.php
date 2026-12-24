@@ -5,8 +5,8 @@
 @section('page-subtitle', 'Foto pengunjung yang dibagikan ke galeri publik.')
 
 @section('content')
-<div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <span class="text-xs font-medium text-slate-500">Galeri Publik</span>
         <span id="gallery-count" class="text-xs font-medium text-slate-400">0 foto</span>
     </div>
@@ -122,10 +122,10 @@
 
             const card = document.createElement('div');
             card.setAttribute('data-photo-card', String(id));
-            card.className = 'border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col justify-between';
+            card.className = 'flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md';
             card.innerHTML = `
                 <div>
-                    <button type="button" data-zoom class="w-full h-56 p-2.5 flex items-center justify-center bg-slate-100 overflow-hidden cursor-pointer">
+                    <button type="button" data-zoom class="flex h-56 w-full items-center justify-center overflow-hidden bg-[#f8f7fc] p-2.5 cursor-pointer">
                         <img src="${escapeHtml(thumbSrc)}" alt="Hasil Foto #${id}" loading="lazy" decoding="async" class="max-w-full max-h-full object-contain rounded-lg">
                     </button>
                     <div class="p-3 space-y-1">
@@ -140,7 +140,7 @@
                     <button
                         type="button"
                         data-delete
-                        class="w-full py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                        class="w-full rounded-lg border border-rose-600 bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:border-rose-700 hover:bg-rose-700 cursor-pointer disabled:opacity-50"
                     >
                         Hapus
                     </button>
