@@ -9,8 +9,9 @@ use Google\Client as GoogleClient;
 use Google\Service\Drive as GoogleDrive;
 use Google\Service\Drive\DriveFile;
 use Google\Service\Drive\Permission;
-use Illuminate\Http\Request;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -86,18 +87,55 @@ class PhotoController extends Controller
             ->first();
     }
 
-    // Upload file hasil akhir langsung ke Google Drive menggunakan Service Account.
+    private function resolveDailyDriveFolderId(GoogleDrive $service, string $rootFolderId): string
+    {
+        $timezone = 'Asia/Makassar';
+        $date = now($timezone)->format('Y-m-d');
+        $cacheKey = "google-drive:daily-folder:{$rootFolderId}:{$date}";
+        $lockKey = "{$cacheKey}:lock";
+        $expiresAt = now($timezone)->endOfDay();
+
+        return Cache::lock($lockKey, 30)->block(10, function () use ($service, $rootFolderId, $date, $cacheKey, $expiresAt): string {
+            return Cache::remember($cacheKey, $expiresAt, function () use ($service, $rootFolderId, $date): string {
+                $query = sprintf(
+                    "name = '%s' and mimeType = 'application/vnd.google-apps.folder' and '%s' in parents and trashed = false",
+                    $date,
+                    $rootFolderId
+                );
+
+                $folders = $service->files->listFiles([
+                    'q' => $query,
+                    'pageSize' => 1,
+                    'fields' => 'files(id, name)',
+                ])->getFiles();
+
+                if (! empty($folders)) {
+                    return $folders[0]->getId();
+                }
+
+                $folder = $service->files->create(new DriveFile([
+                    'name' => $date,
+                    'mimeType' => 'application/vnd.google-apps.folder',
+                    'parents' => [$rootFolderId],
+                ]), ['fields' => 'id']);
+
+                return $folder->getId();
+            });
+        });
+    }
+
+    // Upload file hasil akhir langsung ke Google Drive menggunakan OAuth 2.0.
     private function uploadToGoogleDrive(string $localFullPath, string $fileName, string $mimeType = 'image/png'): ?array
     {
-        $folderId     = config('filesystems.disks.google.folder') ?: env('GOOGLE_DRIVE_FOLDER_ID');
-        $clientId     = config('filesystems.disks.google.client_id') ?: env('GOOGLE_OAUTH_CLIENT_ID');
+        $folderId = config('filesystems.disks.google.folder') ?: env('GOOGLE_DRIVE_FOLDER_ID');
+        $clientId = config('filesystems.disks.google.client_id') ?: env('GOOGLE_OAUTH_CLIENT_ID');
         $clientSecret = config('filesystems.disks.google.client_secret') ?: env('GOOGLE_OAUTH_CLIENT_SECRET');
         $refreshToken = config('filesystems.disks.google.refresh_token') ?: env('GOOGLE_OAUTH_REFRESH_TOKEN');
 
         if (empty($folderId) || empty($clientId) || empty($clientSecret) || empty($refreshToken)) {
             Log::warning('Google Drive OAuth upload dilewati: kredensial atau folder ID belum lengkap.', [
-                'has_folder_id'     => ! empty($folderId),
-                'has_client_id'     => ! empty($clientId),
+                'has_folder_id' => ! empty($folderId),
+                'has_client_id' => ! empty($clientId),
                 'has_client_secret' => ! empty($clientSecret),
                 'has_refresh_token' => ! empty($refreshToken),
             ]);
@@ -106,29 +144,31 @@ class PhotoController extends Controller
         }
 
         try {
-            $client = new GoogleClient();
+            $client = new GoogleClient;
             $client->setClientId($clientId);
             $client->setClientSecret($clientSecret);
             $client->setAccessType('offline');
             $client->addScope(GoogleDrive::DRIVE_FILE);
 
             $tokenData = $client->fetchAccessTokenWithRefreshToken($refreshToken);
-            if (isset($tokenData['error'])) {
-                throw new \RuntimeException('Gagal refresh token OAuth: ' . ($tokenData['error_description'] ?? $tokenData['error']));
+            if (isset($tokenData['error']) || empty($tokenData['access_token'])) {
+                $error = $tokenData['error_description'] ?? $tokenData['error'] ?? 'Access token tidak diterima.';
+                throw new \RuntimeException('Gagal refresh token OAuth: '.$error);
             }
 
             $service = new GoogleDrive($client);
+            $targetFolderId = $this->resolveDailyDriveFolderId($service, $folderId);
 
             $fileMetadata = new DriveFile([
-                'name'    => $fileName,
-                'parents' => [$folderId],
+                'name' => $fileName,
+                'parents' => [$targetFolderId],
             ]);
 
             $uploaded = $service->files->create($fileMetadata, [
-                'data'       => file_get_contents($localFullPath),
-                'mimeType'   => $mimeType,
+                'data' => file_get_contents($localFullPath),
+                'mimeType' => $mimeType,
                 'uploadType' => 'multipart',
-                'fields'     => 'id, webViewLink',
+                'fields' => 'id, webViewLink',
             ]);
 
             $permission = new Permission([
@@ -148,22 +188,21 @@ class PhotoController extends Controller
                 'gdrive_web_url' => $webViewLink,
             ];
         } catch (\Throwable $e) {
-            Log::error('Google Drive OAuth upload gagal: ' . $e->getMessage());
+            Log::error('Google Drive OAuth upload gagal: '.$e->getMessage());
 
             return null;
         }
     }
-
 
     // POST /api/photos/segment (publik, dibatasi throttle di route)
     // Menerima foto orang, membalas PNG tanpa latar + token. Foto asli tidak disimpan.
     public function segment(Request $request)
     {
         $data = $request->validate([
-            'photo'          => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
-            'id_frames'      => ['nullable', Rule::exists('frames', 'id_frames')->where('is_active', true)],
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'id_frames' => ['nullable', Rule::exists('frames', 'id_frames')->where('is_active', true)],
             'id_backgrounds' => ['nullable', Rule::exists('backgrounds', 'id_backgrounds')->where('is_active', true)],
-            'skip_ai'        => ['nullable', 'boolean'],
+            'skip_ai' => ['nullable', 'boolean'],
         ]);
 
         $skipAi = $request->boolean('skip_ai', false);
@@ -176,28 +215,28 @@ class PhotoController extends Controller
         // INSERT berpasangan: gagal satu, batal semua
         [$idPhotoResult, $idJob] = DB::transaction(function () use ($data, $token, $now, $qrExpiresAt, $photoExpiresAt, $skipAi) {
             $idPhotoResult = DB::table('photo_results')->insertGetId([
-                'id_frames'         => $data['id_frames'] ?? null,
-                'id_backgrounds'    => $data['id_backgrounds'] ?? null,
+                'id_frames' => $data['id_frames'] ?? null,
+                'id_backgrounds' => $data['id_backgrounds'] ?? null,
                 'is_gallery_public' => false,
-                'created_at'        => $now,
-                'expires_at'        => $photoExpiresAt,
+                'created_at' => $now,
+                'expires_at' => $photoExpiresAt,
             ], 'id_photo_results');
 
             DB::table('qr_downloads')->insert([
                 'id_photo_results' => $idPhotoResult,
-                'token_hash'       => hash('sha256', $token),
-                'expires_at'       => $qrExpiresAt,
-                'download_count'   => 0,
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => $qrExpiresAt,
+                'download_count' => 0,
             ]);
 
             $idJob = null;
             if (! $skipAi) {
                 $idJob = DB::table('ai_jobs')->insertGetId([
                     'id_photo_results' => $idPhotoResult,
-                    'task_type'        => 'segmentation',
-                    'status'           => 'processing',
-                    'provider'         => 'u2net',
-                    'started_at'       => $now,
+                    'task_type' => 'segmentation',
+                    'status' => 'processing',
+                    'provider' => 'u2net',
+                    'started_at' => $now,
                 ], 'id_ai_jobs');
             }
 
@@ -217,9 +256,9 @@ class PhotoController extends Controller
         $aiUrl = config('services.ai.url');
         if (empty($aiUrl)) {
             DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
-                'status'        => 'failed',
+                'status' => 'failed',
                 'error_message' => 'Konfigurasi services.ai.url belum diatur.',
-                'completed_at'  => now(),
+                'completed_at' => now(),
             ]);
 
             return response()->json([
@@ -233,19 +272,19 @@ class PhotoController extends Controller
                 ->attach(
                     'file',
                     file_get_contents($file->getRealPath()),
-                    'photo.' . ($file->extension() ?: 'png')
+                    'photo.'.($file->extension() ?: 'png')
                 )
-                ->post(rtrim($aiUrl, '/') . '/process');
+                ->post(rtrim($aiUrl, '/').'/process');
 
             if ($response->failed()) {
-                throw new \RuntimeException('Layanan AI gagal, status ' . $response->status());
+                throw new \RuntimeException('Layanan AI gagal, status '.$response->status());
             }
 
             $processSeconds = $response->header('X-Processing-Time');
 
             DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
-                'status'       => 'completed',
-                'result'       => json_encode([
+                'status' => 'completed',
+                'result' => json_encode([
                     'process_seconds' => $processSeconds !== '' ? $processSeconds : null,
                 ]),
                 'completed_at' => now(),
@@ -258,13 +297,13 @@ class PhotoController extends Controller
                 ->header('X-Photo-Result-Id', (string) $idPhotoResult);
         } catch (\Throwable $e) {
             DB::table('ai_jobs')->where('id_ai_jobs', $idJob)->update([
-                'status'        => 'failed',
+                'status' => 'failed',
                 'error_message' => $e->getMessage(),
-                'completed_at'  => now(),
+                'completed_at' => now(),
             ]);
 
             return response()->json([
-                'message' => 'Pemrosesan AI gagal: ' . $e->getMessage(),
+                'message' => 'Pemrosesan AI gagal: '.$e->getMessage(),
             ], 502);
         }
     }
@@ -273,7 +312,7 @@ class PhotoController extends Controller
     public function final(Request $request, string $token)
     {
         $request->validate([
-            'photo'            => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:8192'],
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:8192'],
             'share_to_gallery' => ['nullable', 'boolean'],
         ]);
 
@@ -293,7 +332,7 @@ class PhotoController extends Controller
 
         $file = $request->file('photo');
         $ext = $file->extension() ?: 'png';
-        $filename = Str::random(40) . '.' . $ext;
+        $filename = Str::random(40).'.'.$ext;
         $path = $file->storeAs('results', $filename, 'local');
 
         $frameName = $row->id_frames
@@ -332,10 +371,10 @@ class PhotoController extends Controller
         DB::table('photo_results')
             ->where('id_photo_results', $row->id_photo_results)
             ->update([
-                'storage_path'        => $path,
-                'gdrive_file_id'      => $driveFileId,
-                'gdrive_web_url'      => $gdriveWebUrl,
-                'is_gallery_public'   => $isGalleryPublic,
+                'storage_path' => $path,
+                'gdrive_file_id' => $driveFileId,
+                'gdrive_web_url' => $gdriveWebUrl,
+                'is_gallery_public' => $isGalleryPublic,
                 'gallery_approved_at' => $isGalleryPublic ? now() : null,
             ]);
 
@@ -344,12 +383,12 @@ class PhotoController extends Controller
         }
 
         return response()->json([
-            'message'           => 'Hasil tersimpan',
-            'id_photo_results'  => $row->id_photo_results,
-            'download_url'      => rtrim(config('app.photobooth_public_url'), '/') . '/api/download/' . $token,
-            'image_url'         => url('/api/gallery/' . $row->id_photo_results . '/image'),
-            'gdrive_url'        => $gdriveWebUrl,
-            'gdrive_message'    => $gdriveWebUrl
+            'message' => 'Hasil tersimpan',
+            'id_photo_results' => $row->id_photo_results,
+            'download_url' => rtrim(config('app.photobooth_public_url'), '/').'/api/download/'.$token,
+            'image_url' => url('/api/gallery/'.$row->id_photo_results.'/image'),
+            'gdrive_url' => $gdriveWebUrl,
+            'gdrive_message' => $gdriveWebUrl
                 ? 'File tersedia di Google Drive.'
                 : ($driveConfigured ? 'Upload ke Google Drive gagal. Periksa log Laravel dan konfigurasi folder/izin Drive.' : 'Google Drive belum dikonfigurasi. Atur kredensial OAuth dan folder ID pada .env.'),
             'is_gallery_public' => $isGalleryPublic,
@@ -381,7 +420,7 @@ class PhotoController extends Controller
 
         return Storage::disk('local')->download(
             $row->storage_path,
-            'photobooth.' . $extension
+            'photobooth.'.$extension
         );
     }
 }
