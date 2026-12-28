@@ -29,6 +29,32 @@
         </div>
     </section>
 
+    @php
+        $googleDriveFolderId = config('filesystems.disks.google.folder');
+        $googleDriveBackupUrl = filled($googleDriveFolderId)
+            ? 'https://drive.google.com/drive/folders/' . rawurlencode($googleDriveFolderId)
+            : 'https://drive.google.com/drive/my-drive';
+    @endphp
+    <section class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                    <path d="m8.2 4.5 4.1 0 7.2 12.4h-4.2L8.2 4.5Z" fill="#16A34A"/>
+                    <path d="M8.2 4.5 2 15.2l2.1 3.7 6.2-10.7-2.1-3.7Z" fill="#FACC15"/>
+                    <path d="M4.1 18.9h12.4l2.1-3.7H6.2l-2.1 3.7Z" fill="#2563EB"/>
+                </svg>
+            </span>
+            <div>
+                <h2 class="text-sm font-semibold text-slate-900">Backup Google Drive</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Buka folder foto cadangan yang tersusun per hari.</p>
+            </div>
+        </div>
+        <a href="{{ $googleDriveBackupUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-fit items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 hover:text-[#071f57] focus:outline-none focus:ring-2 focus:ring-blue-900/20">
+            {{ filled($googleDriveFolderId) ? 'Buka folder backup' : 'Buka Google Drive' }}
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M11 4h5v5m-.5-4.5L9 11m4.5-1V15a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+    </section>
+
     <!-- Stat Cards -->
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <a href="{{ route('admin.categories') }}" class="group relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
