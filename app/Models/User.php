@@ -10,24 +10,27 @@ class User extends Authenticatable
     use HasApiTokens;
 
     protected $table = 'users';
-    protected $primaryKey = 'id_users';   
-    public $timestamps = false;          
+
+    protected $primaryKey = 'id_users';
+
+    public $timestamps = false;
 
     protected $fillable = [
-        'name', 
-        'email', 
-        'password'
+        'name',
+        'email',
+        'phone',
+        'password',
     ];
 
     protected $hidden = [
-        'password'
+        'password',
     ];
 
     protected function casts(): array
     {
         // Password otomatis di-hash
         return [
-            'password' => 'hashed'
+            'password' => 'hashed',
         ];
     }
 }

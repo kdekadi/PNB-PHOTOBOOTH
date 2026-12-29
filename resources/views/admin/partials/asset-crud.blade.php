@@ -32,8 +32,8 @@
                     <option value="strip_2">Strip 2</option>
                     <option value="strip_3">Strip 3</option>
                     <option value="grid_2x2">Grid 2x2</option>
-                    <option value="grid_3x2">Grid 3x2</option>
-                    <option value="grid_4x2">Grid 4x2</option>
+                    <option value="grid_3x2">Grid 2x3</option>
+                    <option value="grid_4x2">Grid 2x4</option>
                 </select>
             @endif
         </div>
@@ -107,8 +107,8 @@
                             <option value="strip_2">Strip 2</option>
                             <option value="strip_3">Strip 3</option>
                             <option value="grid_2x2">Grid 2x2</option>
-                            <option value="grid_3x2">Grid 3x2</option>
-                            <option value="grid_4x2">Grid 4x2</option>
+                            <option value="grid_3x2">Grid 2x3</option>
+                            <option value="grid_4x2">Grid 2x4</option>
                         </select>
                     </div>
                 @endif
@@ -172,8 +172,8 @@
         strip_2: 'Strip 2',
         strip_3: 'Strip 3',
         grid_2x2: 'Grid 2x2',
-        grid_3x2: 'Grid 3x2',
-        grid_4x2: 'Grid 4x2',
+        grid_3x2: 'Grid 2x3',
+        grid_4x2: 'Grid 2x4',
     };
 
     let categoriesList = [];

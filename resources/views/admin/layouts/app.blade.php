@@ -183,6 +183,10 @@
                     <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Email</div>
                     <div id="profile-view-email" class="mt-1 break-all text-sm text-slate-700">-</div>
                 </div>
+                <div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Nomor telepon</div>
+                    <div id="profile-view-phone" class="mt-1 break-all text-sm text-slate-700">Belum ditambahkan</div>
+                </div>
                 <button type="button" data-close-profile-modal class="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
             </div>
         </div>
@@ -205,6 +209,10 @@
                 <div>
                     <label for="profile-edit-email" class="mb-1.5 block text-xs font-semibold text-slate-700">Email</label>
                     <input id="profile-edit-email" name="email" type="email" required maxlength="255" autocomplete="email" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
+                </div>
+                <div>
+                    <label for="profile-edit-phone" class="mb-1.5 block text-xs font-semibold text-slate-700">Nomor telepon <span class="font-normal text-slate-400">(opsional)</span></label>
+                    <input id="profile-edit-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="Contoh: 081234567890" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-900/15">
                 </div>
                 <div class="border-t border-slate-100 pt-4">
                     <h3 class="text-xs font-semibold text-slate-800">Ganti password <span class="font-normal text-slate-400">(opsional)</span></h3>
@@ -352,7 +360,8 @@
                 const admin = json?.data || {};
                 const name = admin.name || 'Admin';
                 const email = admin.email || 'Operator PNB';
-                currentAdminProfile = { ...admin, name, email };
+                const phone = admin.phone || '';
+                currentAdminProfile = { ...admin, name, email, phone };
                 const initials = name
                     .split(' ')
                     .filter(Boolean)
@@ -366,6 +375,7 @@
                 document.getElementById('admin-avatar').textContent = initials;
                 document.getElementById('profile-view-name').textContent = name;
                 document.getElementById('profile-view-email').textContent = email;
+                document.getElementById('profile-view-phone').textContent = phone || 'Belum ditambahkan';
                 document.getElementById('profile-view-avatar').textContent = initials;
             }
 
@@ -411,6 +421,7 @@
             document.querySelector('[data-profile-action="edit"]').addEventListener('click', () => {
                 document.getElementById('profile-edit-name').value = currentAdminProfile.name;
                 document.getElementById('profile-edit-email').value = currentAdminProfile.email;
+                document.getElementById('profile-edit-phone').value = currentAdminProfile.phone;
                 document.getElementById('profile-current-password').value = '';
                 document.getElementById('profile-new-password').value = '';
                 document.getElementById('profile-new-password-confirmation').value = '';
@@ -437,6 +448,7 @@
                 const payload = {
                     name: document.getElementById('profile-edit-name').value.trim(),
                     email: document.getElementById('profile-edit-email').value.trim(),
+                    phone: document.getElementById('profile-edit-phone').value.trim(),
                 };
                 const currentPassword = document.getElementById('profile-current-password').value;
                 const newPassword = document.getElementById('profile-new-password').value;

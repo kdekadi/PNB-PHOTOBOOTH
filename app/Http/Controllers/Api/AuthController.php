@@ -44,6 +44,7 @@ class AuthController extends Controller
                 'id_users' => $user->id_users,
                 'name' => $user->name,
                 'email' => $user->email,
+                'phone' => $user->phone,
             ],
         ]);
     }
@@ -60,6 +61,7 @@ class AuthController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id_users, 'id_users'),
             ],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'current_password' => ['nullable', 'required_with:new_password', 'string'],
             'new_password' => ['nullable', 'required_with:current_password', 'string', 'min:8', 'confirmed'],
             'new_password_confirmation' => ['nullable', 'required_with:new_password', 'string'],
@@ -79,6 +81,9 @@ class AuthController extends Controller
 
         $user->name = $data['name'];
         $user->email = $data['email'];
+        if (array_key_exists('phone', $data)) {
+            $user->phone = $data['phone'];
+        }
 
         if (! empty($data['new_password'])) {
             $user->password = $data['new_password'];

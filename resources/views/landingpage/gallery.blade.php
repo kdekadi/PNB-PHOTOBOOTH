@@ -6,25 +6,26 @@
     <title>Galeri — PNB Photobooth</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#f4f7fb] text-slate-900 min-h-screen flex flex-col">
+<body class="public-page-background flex min-h-screen flex-col overflow-x-hidden text-slate-900">
     @include('landingpage.partials.navbar')
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div>
-            <h1 class="text-2xl font-bold text-[#0a1e5e]">Galeri Foto PNB Photobooth</h1>
-            <p class="text-sm text-slate-500">Koleksi hasil foto sesi yang diizinkan pengunjung untuk tampil di galeri.</p>
-        </div>
+    <main class="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 pb-8 sm:space-y-6 sm:px-6 sm:pb-10">
+        <section class="px-1 pb-2 pt-10 text-center sm:pt-14 lg:pt-16">
+            <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-[#92721d] sm:text-sm">PNB Photobooth</p>
+            <h1 class="mt-3 text-[clamp(2.5rem,6vw,4.5rem)] font-extrabold leading-none tracking-[-0.055em] text-[#10284d]">Galeri Momen</h1>
+            <p class="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-lg">Lihat kembali hasil foto dari sesi photobooth yang sedang berlangsung.</p>
+        </section>
 
-        <div id="galleryList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        <div id="galleryList" class="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"></div>
 
-        <div class="flex items-center justify-between pt-4 border-t border-slate-200">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-slate-200 pt-4">
             <button id="btnPrevGallery" type="button"
-                class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold disabled:opacity-40 cursor-pointer">
+                class="min-h-10 justify-self-start rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-bold disabled:opacity-40 sm:px-4 sm:text-xs">
                 Sebelumnya
             </button>
-            <span id="galleryPageLabel" class="text-xs font-semibold text-slate-500">Halaman 1 dari 1</span>
+            <span id="galleryPageLabel" class="whitespace-nowrap text-[10px] font-semibold text-slate-500 sm:text-xs">Halaman 1 dari 1</span>
             <button id="btnNextGallery" type="button"
-                class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold disabled:opacity-40 cursor-pointer">
+                class="min-h-10 justify-self-end rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-bold disabled:opacity-40 sm:px-4 sm:text-xs">
                 Berikutnya
             </button>
         </div>
@@ -141,18 +142,18 @@
                     const dateLabel = item.created_at ? String(item.created_at).slice(0, 10) : '';
 
                     const card = document.createElement('article');
-                    card.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-2xs flex flex-col';
+                    card.className = 'flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_12px_32px_rgba(15,23,42,0.06)] transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:rounded-[26px] sm:p-3.5';
                     card.innerHTML = `
-                        <div class="w-full h-64 p-2.5 bg-slate-100 overflow-hidden flex items-center justify-center">
+                        <div class="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2 sm:rounded-2xl sm:p-3">
                             ${imgSrc
-                                ? `<img src="${escapeHtml(imgSrc)}" alt="Foto #${escapeHtml(id)}" loading="lazy" decoding="async" class="max-w-full max-h-full object-contain rounded-lg">`
-                                : `<span class="text-xs text-slate-400">Gambar tidak tersedia</span>`
+                                ? `<img src="${escapeHtml(imgSrc)}" alt="Foto #${escapeHtml(id)}" loading="lazy" decoding="async" class="max-h-full max-w-full rounded-lg object-contain">`
+                                : `<div class="flex h-full items-center justify-center text-xs text-slate-400">Gambar tidak tersedia</div>`
                             }
                         </div>
-                        <div class="p-3.5 text-xs space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-slate-900">Sesi #${escapeHtml(id)}</span>
-                                ${dateLabel ? `<span class="text-[11px] text-slate-400">${escapeHtml(dateLabel)}</span>` : ''}
+                        <div class="min-w-0 space-y-1 px-1 pb-1 pt-2 text-[10px] sm:pt-3 sm:text-sm">
+                            <div class="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                                <span class="truncate font-bold text-slate-900">Sesi #${escapeHtml(id)}</span>
+                                ${dateLabel ? `<span class="text-[9px] text-slate-400 sm:text-[11px]">${escapeHtml(dateLabel)}</span>` : ''}
                             </div>
                             <div class="text-slate-500 truncate">
                                 Frame: ${escapeHtml(frameLabel)} &bull; BG: ${escapeHtml(bgLabel)}

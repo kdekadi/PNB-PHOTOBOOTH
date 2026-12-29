@@ -49,136 +49,97 @@
         }
     </style>
 </head>
-<body class="bg-[#eef3fa] text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
+<body class="public-page-background flex min-h-screen flex-col overflow-x-hidden text-slate-900">
     {{-- Navbar --}}
     @include('landingpage.partials.navbar')
 
     {{-- Stepper Bar --}}
-    <div class="bg-white border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1 sm:gap-2 text-[11px] sm:text-xs md:text-sm min-w-0 overflow-x-auto">
-                <button type="button" onclick="showStep(1)" id="stepBadge1" class="flex items-center gap-1 font-bold text-[#0a1e5e] cursor-pointer shrink-0">
-                    <span class="w-5 h-5 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px]">1</span>
+    <div id="boothStepper" class="hidden border-b border-slate-200 bg-white">
+        <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-2.5 sm:px-8 sm:py-3 lg:px-12">
+            <div class="flex w-full items-center justify-between gap-2 sm:gap-3 md:gap-4 text-[11px] sm:text-xs md:text-sm min-w-0 overflow-x-auto">
+                <button type="button" onclick="showStep(1)" id="stepBadge1" class="flex items-center gap-1 font-bold text-[#071f57] cursor-pointer shrink-0">
+                    <span class="w-5 h-5 rounded-full bg-[#071f57] text-white flex items-center justify-center text-[10px]">1</span>
                     <span>Beranda</span>
                 </button>
-                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <span class="w-3 sm:w-5 md:w-6 h-[2px] bg-slate-200 shrink-0"></span>
                 <button type="button" onclick="showStep(2)" id="stepBadge2" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
                     <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">2</span>
                     <span>Layout</span>
                 </button>
-                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <span class="w-3 sm:w-5 md:w-6 h-[2px] bg-slate-200 shrink-0"></span>
                 <button type="button" onclick="showStep(3)" id="stepBadge3" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
                     <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">3</span>
                     <span>Ambil Foto</span>
                 </button>
-                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <span class="w-3 sm:w-5 md:w-6 h-[2px] bg-slate-200 shrink-0"></span>
                 <button type="button" onclick="showStep(4)" id="stepBadge4" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
                     <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">4</span>
                     <span>Frame &amp; BG</span>
                 </button>
-                <span class="w-2 sm:w-4 h-[2px] bg-slate-200 shrink-0"></span>
+                <span class="w-3 sm:w-5 md:w-6 h-[2px] bg-slate-200 shrink-0"></span>
                 <button type="button" onclick="showStep(5)" id="stepBadge5" class="flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0">
                     <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]">5</span>
                     <span>Hasil &amp; QR</span>
                 </button>
             </div>
 
-            <div id="activePresetPill" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-semibold text-amber-800 shrink-0">
-                <span class="hidden sm:inline">Layout:</span>
-                <span id="presetNameLabel" class="truncate">Strip 3</span>
-            </div>
         </div>
     </div>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div id="networkStatusBanner" role="status" aria-live="polite"
-            class="p-3 rounded-xl border text-sm bg-slate-50 text-slate-700 border-slate-200">
-            Memeriksa koneksi layanan AI...
+    <main class="relative flex w-full flex-1 flex-col">
+        <div id="networkStatusSection" class="hidden w-full px-4 pt-5 sm:px-6">
+            <div id="networkStatusBanner" role="status" aria-live="polite" class="mx-auto max-w-7xl rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                Memeriksa koneksi layanan AI...
+            </div>
         </div>
 
 {{-- ================= STEP 1: BERANDA ================= --}}
-<section id="step1Section" class="relative py-2 sm:py-4">
-    <div class="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-white via-[#f8faff] to-[#eef4fc] border border-slate-200/90 shadow-[0_20px_50px_rgba(15,23,42,0.08)]">
-        {{-- Dekorasi lembut di sisi kanan --}}
-        <div class="pointer-events-none absolute -top-28 -right-20 w-[440px] h-[440px] rounded-full border border-amber-300/45"></div>
-        <div class="pointer-events-none absolute -bottom-24 right-12 w-80 h-80 rounded-full bg-sky-200/40 blur-2xl"></div>
+<section id="step1Section" class="relative isolate flex min-h-[calc(100vh-72px)] flex-1 items-center justify-center overflow-hidden px-4 py-10 sm:min-h-[calc(100vh-84px)] sm:px-8">
+    <div class="pointer-events-none absolute left-[11%] top-[16%] h-3 w-3 rounded-full bg-sky-500/50"></div>
+    <div class="pointer-events-none absolute left-[4.5%] top-[25%] h-1.5 w-1.5 rounded-full bg-sky-500/45"></div>
+    <div class="pointer-events-none absolute right-[9%] top-[22%] h-3 w-3 rounded-full bg-amber-300/65"></div>
+    <div class="pointer-events-none absolute bottom-[12%] right-[11%] h-3 w-3 rounded-full bg-sky-500/50"></div>
+    <div class="pointer-events-none absolute bottom-[19%] left-[3%] h-2 w-2 rounded-full bg-amber-300/65"></div>
 
-        <div class="relative p-7 sm:p-10 lg:px-14 lg:py-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {{-- Kiri --}}
-            <div class="lg:col-span-7 space-y-5">
-                <div class="flex items-center gap-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-slate-500">
-                    {{-- <span class="w-5 h-[2px] bg-amber-400 shrink-0"></span> --}}
-                    <span>Politeknik Negeri Bali</span>
-                    <span class="text-slate-300">/</span>
-                    <span class="text-[#0a1e5e]">Photobooth</span>
-                </div>
-
-
-                <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 leading-[1.12] tracking-tight">
-                    Abadikan momen<br>
-                    kampusmu dalam hitungan<br>
-                    <span class="text-amber-500">detik</span>
-                </h1>
-
-                <p class="text-sm sm:text-[15px] text-slate-600 max-w-xl leading-relaxed">
-                    Pilih layout foto yang kamu mau, ambil foto dengan preview besar di sebelahnya, lalu pilih frame yang sesuai layout, background, dan fitur AI opsional sebelum mencetak hasil serta QR Code.
-                </p>
-
-                <div class="pt-1">
-                    <button type="button" onclick="showStep(2)"
-                        class="group animate-camera-pulse inline-flex items-center gap-3 pl-3 pr-6 py-2.5 rounded-full bg-[#0a1e5e] hover:bg-blue-950 text-white font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
-                        <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
-                            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            </svg>
-                        </span>
-                        <span>Mulai Foto</span>
-                        <span class="text-blue-200 transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
-                    </button>
-                </div>
-            </div>
-
-            {{-- Kanan: Stage Logo PNB Photobooth --}}
-            <div class="lg:col-span-5 flex justify-center">
-                <div class="relative animate-emblem-float w-64 sm:w-72 lg:w-80 flex items-center justify-center">
-                    {{-- Halo lembut di belakang logo --}}
-                    <div class="absolute inset-4 rounded-full bg-gradient-to-tr from-blue-200/50 via-sky-100/60 to-amber-100/60 blur-2xl"></div>
-
-                    {{-- Bingkai bersih --}}
-                    <div class="relative w-full aspect-square rounded-[36px] bg-white/90 border border-slate-200/80 shadow-[0_18px_40px_rgba(10,30,94,0.10)] p-6 flex items-center justify-center overflow-hidden">
-                        <img
-                            src="{{ asset('images/logo-pnb-photobooth.png') }}"
-                            alt="PNB Photobooth"
-                            decoding="async"
-                            class="w-full h-full object-contain mix-blend-multiply select-none"
-                        >
-
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Strip fitur bawah --}}
-        <div class="border-t border-slate-200/80 bg-white/75 px-6 sm:px-10 lg:px-14 py-4">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-[13px] font-semibold text-slate-700">
-                <div class="flex items-center gap-2.5 lg:border-r lg:border-slate-200 lg:pr-4">
-                    <span class="w-2 h-2 rounded-full bg-[#0a1e5e]"></span>
-                    <span>Single, Strip &amp; Grid</span>
-                </div>
-                <div class="flex items-center gap-2.5 lg:border-r lg:border-slate-200 lg:pr-4">
-                    <span class="w-2 h-2 rounded-full bg-[#0a1e5e]"></span>
-                    <span>Kamera &amp; Preview</span>
-                </div>
-                <div class="flex items-center gap-2.5 lg:border-r lg:border-slate-200 lg:pr-4">
-                    <span class="w-2 h-2 rounded-full bg-[#0a1e5e]"></span>
-                    <span>Frame dan Virtual Background</span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                    <span>Unduh dengan QR Code</span>
-                </div>
-            </div>
+    <div class="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center text-center">
+        <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#92721d] sm:text-sm sm:tracking-[0.24em]">Studio Foto Digital · Politeknik Negeri Bali</p>
+        <h1 class="mt-4 text-[2.35rem] font-extrabold leading-[1.05] tracking-[-0.045em] text-[#10284d] sm:mt-5 sm:text-6xl lg:text-[4.5rem]">
+            Abadikan momenmu
+            <span class="mt-1 block font-serif text-[2.05rem] font-medium italic tracking-[-0.035em] text-[#b28a24] sm:mt-2 sm:text-6xl lg:text-[4.4rem]">dalam hitungan detik</span>
+        </h1>
+        <div class="animate-camera-float relative mt-4 w-[min(74vw,330px)] sm:mt-7 sm:w-[min(46vw,430px)]">
+            <svg viewBox="0 0 460 300" role="img" aria-label="Ilustrasi kamera PNB Photobooth" class="block h-auto w-full select-none drop-shadow-[0_24px_22px_rgba(10,30,65,0.18)]">
+                <defs>
+                    <linearGradient id="cameraBody" x1="45" y1="70" x2="415" y2="280" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#102c68"/>
+                        <stop offset=".55" stop-color="#071b49"/>
+                        <stop offset="1" stop-color="#061438"/>
+                    </linearGradient>
+                    <linearGradient id="cameraGold" x1="150" y1="55" x2="310" y2="245" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#ffe985"/>
+                        <stop offset=".48" stop-color="#d4a82c"/>
+                        <stop offset="1" stop-color="#f9d85a"/>
+                    </linearGradient>
+                </defs>
+                <path d="M57 105h69l29-39h121l31 39h61c21 0 38 17 38 38v94c0 20-16 36-36 36H82c-21 0-38-17-38-38v-94c0-20 13-36 30-36Z" fill="url(#cameraBody)" stroke="#d6ac37" stroke-width="4" stroke-linejoin="round"/>
+                <path d="m166 103 24-34h113l27 34H166Z" fill="#071638" stroke="url(#cameraGold)" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M188 61h83" stroke="#f2ce55" stroke-width="8" stroke-linecap="round"/>
+                <rect x="79" y="82" width="54" height="17" rx="8.5" fill="#e5bd42"/>
+                <rect x="86" y="86" width="41" height="9" rx="4.5" fill="#f7d867"/>
+                <rect x="346" y="84" width="45" height="18" rx="3" fill="#071638" stroke="#d6ac37" stroke-width="2"/>
+                <path d="M354 87v12m8-12v12m8-12v12m8-12v12m8-12v12" stroke="#e7c34e" stroke-width="2"/>
+                <path d="M47 128c18 2 34 17 34 37v47c0 17-13 31-30 32l-7-3V128Z" fill="#07132e" stroke="#bf982d" stroke-width="2"/>
+                <circle cx="230" cy="178" r="91" fill="#061438" stroke="url(#cameraGold)" stroke-width="6"/>
+                <circle cx="230" cy="178" r="77" fill="#0b214f" stroke="#e6c348" stroke-width="3"/>
+                <circle cx="230" cy="178" r="68" fill="none" stroke="#f7df80" stroke-width="2" stroke-dasharray="4 5"/>
+                <circle cx="230" cy="178" r="55" fill="#102653" stroke="#d2a82d" stroke-width="4"/>
+                <circle cx="230" cy="178" r="43" fill="#08183d" stroke="#e5bd42" stroke-width="2"/>
+                <circle cx="115" cy="126" r="6" fill="#f6d863"/>
+                <circle cx="374" cy="134" r="6" fill="#f6d863"/>
+                <rect x="344" y="173" width="12" height="31" rx="6" fill="#d5ad3b"/>
+                <text x="335" y="249" fill="#f6d863" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2">PNB</text>
+            </svg>
+            <button type="button" onclick="showStep(2)" aria-label="Mulai photobooth" class="animate-camera-pulse absolute left-1/2 top-[59.3%] flex h-[70px] w-[70px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-[#e5bd42] bg-gradient-to-b from-[#ffe893] to-[#e7b936] text-sm font-extrabold text-[#10284d] shadow-[inset_0_-6px_8px_rgba(154,108,0,0.2),0_5px_8px_rgba(0,0,0,0.28)] transition hover:scale-105 focus:outline-none focus:ring-4 focus:ring-amber-300/70 sm:h-[92px] sm:w-[92px] sm:text-lg">Mulai</button>
         </div>
     </div>
 </section>
@@ -186,10 +147,10 @@
      
 
         {{-- ================= STEP 2: PEMILIHAN LAYOUT ================= --}}
-        <section id="step2Section" class="hidden space-y-6">
+        <section id="step2Section" class="hidden w-full max-w-7xl space-y-6 self-center px-4 py-6 sm:px-6">
             <div class="space-y-1">
                 <h2 class="text-2xl font-bold text-slate-900">Pilih Layout Foto</h2>
-                <p class="text-sm text-slate-500">Pilih layout terlebih dahulu (Single, Strip 2, 3, 4 [2x2], 6 [3x2], atau 8 [4x2]) sebelum masuk ke kamera.</p>
+                <p class="text-sm text-slate-500">Pilih layout terlebih dahulu (Single, Strip 2, 3, 2x2, 2x3, atau 2x4) sebelum masuk ke kamera.</p>
             </div>
 
             <div id="layoutCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
@@ -201,7 +162,7 @@
                     </div>
                     <div>
                         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                            Layout Terpilih: <span id="selectedLayoutTitle" class="text-[#0a1e5e]">Strip 3</span>
+                            Layout Terpilih: <span id="selectedLayoutTitle" class="text-[#071f57]">Strip 3</span>
                         </div>
                         <div id="selectedLayoutDesc" class="text-xs text-slate-500">
                             3 slot foto strip klasik photobooth
@@ -215,7 +176,7 @@
                         &larr; Beranda
                     </button>
                     <button type="button" onclick="goToPhotoPageFromLayout()"
-                        class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+                        class="px-5 py-2.5 rounded-xl bg-[#071f57] hover:bg-blue-950 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
                         <span>Lanjut Ambil Foto</span>
                         <span>&rarr;</span>
                     </button>
@@ -224,7 +185,7 @@
         </section>
 
         {{-- ================= STEP 3: AMBIL FOTO & PREVIEW DI SEBELAHNYA ================= --}}
-        <section id="step3Section" class="hidden space-y-6">
+        <section id="step3Section" class="hidden w-full max-w-7xl space-y-6 self-center px-4 py-6 sm:px-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 {{-- Kiri: Kamera & Kontrol Jepret --}}
                 <div class="lg:col-span-7 space-y-4">
@@ -247,7 +208,7 @@
                             <span class="text-xs font-bold text-slate-900">Waktu Jepret</span>
                             <div class="grid grid-cols-3 gap-1.5">
                                 <button type="button" data-delay="1" class="delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">1d</button>
-                                <button type="button" data-delay="3" class="delay-btn py-2 rounded-lg text-xs font-bold border border-[#0a1e5e] bg-[#0a1e5e] text-white cursor-pointer">3d</button>
+                                <button type="button" data-delay="3" class="delay-btn py-2 rounded-lg text-xs font-bold border border-[#071f57] bg-[#071f57] text-white cursor-pointer">3d</button>
                                 <button type="button" data-delay="5" class="delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer">5d</button>
                             </div>
                         </div>
@@ -265,7 +226,7 @@
 
                     <div class="flex flex-col sm:flex-row gap-3">
                         <button id="btnStartAutoCapture" type="button"
-                            class="flex-1 py-3.5 px-5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                            class="flex-1 py-3.5 px-5 rounded-xl bg-[#071f57] hover:bg-blue-950 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
                             <span>Mulai Foto Otomatis</span>
                         </button>
 
@@ -283,7 +244,7 @@
                             <h2 class="text-base font-bold text-slate-900">Preview Foto</h2>
                             <p class="text-xs text-slate-500">Klik foto untuk melihat ukuran penuh, atau ganti file pada slot tertentu.</p>
                         </div>
-                        <span id="slotCounterText" class="text-xs font-bold text-[#0a1e5e] shrink-0">0/3 Terisi</span>
+                        <span id="slotCounterText" class="text-xs font-bold text-[#071f57] shrink-0">0/3 Terisi</span>
                     </div>
 
                     <div id="photoSlotsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1"></div>
@@ -303,14 +264,14 @@
                 <button type="button" onclick="showStep(2)" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-bold cursor-pointer">
                     &larr; Ganti Layout
                 </button>
-                <button type="button" id="btnGoToStep4" onclick="showStep(4)" disabled class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
+                <button type="button" id="btnGoToStep4" onclick="showStep(4)" disabled class="px-5 py-2.5 rounded-xl bg-[#071f57] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
                     Lanjut Pilih Frame &amp; BG &rarr;
                 </button>
             </div>
         </section>
 
         {{-- ================= STEP 4: PEMILIHAN FRAME, BACKGROUND & AI ================= --}}
-        <section id="step4Section" class="hidden space-y-6">
+        <section id="step4Section" class="hidden w-full max-w-7xl space-y-6 self-center px-4 py-6 sm:px-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 {{-- Kiri: Ringkasan Preview Foto (Klik untuk Full) --}}
                 <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
@@ -319,7 +280,7 @@
                             <h2 class="text-base font-bold text-slate-900">Foto Terambil</h2>
                             <p class="text-xs text-slate-500">Klik foto untuk melihat tampilan penuh.</p>
                         </div>
-                        <button type="button" onclick="showStep(3)" class="text-xs font-bold text-[#0a1e5e] hover:underline cursor-pointer">
+                        <button type="button" onclick="showStep(3)" class="text-xs font-bold text-[#071f57] hover:underline cursor-pointer">
                             + Ambil / Ganti Foto
                         </button>
                     </div>
@@ -336,11 +297,11 @@
                                 <h3 class="text-base font-bold text-slate-900">Pilih Frame</h3>
                                 <p id="frameLayoutFilterInfo" class="text-[11px] text-slate-500">Menampilkan frame untuk layout Strip 3</p>
                             </div>
-                            <span id="selectedFrameLabel" class="text-xs font-semibold text-[#0a1e5e] truncate max-w-[180px]">-</span>
+                            <span id="selectedFrameLabel" class="text-xs font-semibold text-[#071f57] truncate max-w-[180px]">-</span>
                         </div>
 
                         <div class="flex flex-wrap gap-1.5" id="frameCategoryTabs">
-                            <button type="button" data-cat="SEMUA" class="cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0a1e5e] text-white cursor-pointer">
+                            <button type="button" data-cat="SEMUA" class="cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071f57] text-white cursor-pointer">
                                 SEMUA
                             </button>
                         </div>
@@ -363,7 +324,7 @@
 
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2">
-                                <label class="flex-1 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-dashed border-slate-300 text-[#0a1e5e] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                                <label class="flex-1 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-dashed border-slate-300 text-[#071f57] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
                                     <span>Upload Background dari Galeri</span>
                                     <input id="galleryBgFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
                                 </label>
@@ -394,7 +355,7 @@
                                 <p class="text-[11px] text-slate-500">Pisahkan subjek dan terapkan background pilihan.</p>
                             </div>
                             <button type="button" id="btnProcessRemoveBg"
-                                class="w-full py-2.5 px-3 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
+                                class="w-full py-2.5 px-3 rounded-xl bg-[#071f57] hover:bg-blue-950 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer">
                                 Terapkan Hapus BG &amp; Background
                             </button>
                         </div>
@@ -436,14 +397,14 @@
                 <button type="button" onclick="showStep(3)" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-bold cursor-pointer">
                     &larr; Kembali ke Ambil Foto
                 </button>
-                <button type="button" id="btnGoToStep5" onclick="showStep(5)" disabled class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
+                <button type="button" id="btnGoToStep5" onclick="showStep(5)" disabled class="px-5 py-2.5 rounded-xl bg-[#071f57] hover:bg-blue-950 disabled:opacity-40 text-white text-sm font-bold cursor-pointer">
                     Lihat Hasil &amp; QR &rarr;
                 </button>
             </div>
         </section>
 
-        {{-- ================= STEP 5: HASIL FOTO & 2 QR CODE ================= --}}
-        <section id="step5Section" class="hidden space-y-6">
+        {{-- ================= STEP 5: HASIL FOTO & QR CODE ================= --}}
+        <section id="step5Section" class="hidden w-full max-w-7xl space-y-6 self-center px-4 py-6 sm:px-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                     <h2 class="text-lg font-bold text-slate-900">Hasil Akhir &amp; Publikasi Galeri</h2>
@@ -455,13 +416,13 @@
                     </div>
 
                     <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
-                        <input id="shareToGalleryCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-[#0a1e5e]">
+                        <input id="shareToGalleryCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-[#071f57]">
                         <span>Tampilkan hasil foto ini di galeri web PNB Photobooth</span>
                     </label>
 
                     <div class="flex flex-wrap gap-3">
-                        <button id="btnSubmitFinal" type="button" class="px-5 py-2.5 rounded-xl bg-[#0a1e5e] hover:bg-blue-950 disabled:opacity-50 text-white text-sm font-bold cursor-pointer">
-                            Simpan Hasil &amp; Buat 2 QR
+                        <button id="btnSubmitFinal" type="button" class="px-5 py-2.5 rounded-xl bg-[#071f57] hover:bg-blue-950 disabled:opacity-50 text-white text-sm font-bold cursor-pointer">
+                            Simpan Hasil &amp; Buat QR Unduhan
                         </button>
                         <button type="button" onclick="showStep(4)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">
                             Kembali ke Frame &amp; BG
@@ -471,23 +432,25 @@
 
                 <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                     <h3 class="text-lg font-bold text-slate-900">QR Code Unduhan</h3>
-                    <p class="text-xs text-slate-500">Pindai salah satu QR Code di bawah ini menggunakan kamera smartphone Anda.</p>
+                    <p class="text-xs text-slate-500">Pindai QR Code ini menggunakan kamera smartphone untuk mengunduh hasil foto.</p>
 
                     <div id="qrPanelEmpty" class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-400">
-                        Klik <strong>Simpan Hasil &amp; Buat 2 QR</strong> untuk menghasilkan QR unduh langsung dan QR Google Drive.
+                        Klik <strong>Simpan Hasil &amp; Buat QR Unduhan</strong> untuk membuat satu QR unduh langsung. Salinan foto tetap dicadangkan ke Google Drive.
                     </div>
 
                     <div id="qrPanelResult" class="hidden space-y-4">
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                            <div class="text-xs font-bold text-emerald-700">1. QR Unduh Langsung (Server)</div>
+                            <div class="text-xs font-bold text-emerald-700">QR Unduh Langsung</div>
                             <div id="qrDirectBox" class="bg-white p-2.5 rounded-lg inline-block border border-slate-200"></div>
                             <div id="qrDirectUrl" class="text-[11px] text-slate-600 break-all"></div>
                         </div>
-
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                            <div class="text-xs font-bold text-[#0a1e5e]">2. QR Google Drive</div>
-                            <div id="qrDriveBox" class="bg-white p-2.5 rounded-lg inline-block border border-slate-200"></div>
-                            <div id="qrDriveUrl" class="text-[11px] text-slate-600 break-all"></div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btnFinishPhotoSession" class="rounded-xl bg-[#071f57] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-950">
+                                Selesai
+                            </button>
+                            <button type="button" id="btnRetakePhotos" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                                Ulang foto
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -503,7 +466,7 @@
                     <span id="lightboxPhotoTitle" class="text-sm font-bold text-slate-900 truncate">Preview Foto</span>
                     <button type="button" id="btnReplaceFromLightbox"
                         class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
-                        Ganti Foto Slot Ini
+                        Ulangi Foto Slot Ini
                     </button>
                 </div>
                 <button type="button" onclick="closePhotoLightbox()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">
@@ -535,8 +498,8 @@
             { key: 'strip_2', label: 'Strip 2', slots: 2, cols: 1, rows: 2, desc: '2 foto tersusun vertikal' },
             { key: 'strip_3', label: 'Strip 3', slots: 3, cols: 1, rows: 3, desc: '3 foto strip klasik photobooth' },
             { key: 'grid_2x2', label: 'Grid 4 (2x2)', slots: 4, cols: 2, rows: 2, desc: '4 foto susunan grid 2x2' },
-            { key: 'grid_3x2', label: 'Grid 6 (3x2)', slots: 6, cols: 3, rows: 2, desc: '6 foto susunan grid 3x2' },
-            { key: 'grid_4x2', label: 'Grid 8 (4x2)', slots: 8, cols: 4, rows: 2, desc: '8 foto susunan grid 4x2' },
+            { key: 'grid_3x2', label: 'Grid 6 (2x3)', slots: 6, cols: 2, rows: 3, desc: '6 foto susunan grid 2x3' },
+            { key: 'grid_4x2', label: 'Grid 8 (2x4)', slots: 8, cols: 2, rows: 4, desc: '8 foto susunan grid 2x4' },
         ];
 
         function apiFetch(url, options = {}) {
@@ -576,9 +539,9 @@
         }
 
         const BG_SWATCHES = [
-            'bg-gradient-to-b from-[#0a1e5e] via-blue-700 to-amber-400 text-white',
-            'bg-gradient-to-b from-[#0a1e5e] to-emerald-600 text-white',
-            'bg-gradient-to-b from-[#0a1e5e] to-amber-400 text-white',
+            'bg-gradient-to-b from-[#071f57] via-blue-700 to-amber-400 text-white',
+            'bg-gradient-to-b from-[#071f57] to-emerald-600 text-white',
+            'bg-gradient-to-b from-[#071f57] to-amber-400 text-white',
             'bg-gradient-to-b from-slate-900 to-blue-800 text-white',
             'bg-emerald-600 text-white',
         ];
@@ -594,6 +557,7 @@
         let uploadedGalleryBgFile = null;
         let countdownSeconds = 3;
         let targetUploadSlotIndex = 0;
+        let isRetakingSingleSlot = false;
         let lightboxSlotIndex = null;
         let lightboxUrl = null;
 
@@ -723,6 +687,7 @@
             if (!navigator.onLine) {
                 box.textContent = 'Koneksi jaringan terputus. Periksa jaringan; proses AI dapat dicoba kembali setelah koneksi pulih.';
                 box.className = 'p-3 rounded-xl border text-sm bg-rose-50 text-rose-700 border-rose-200';
+                document.getElementById('networkStatusSection').classList.toggle('hidden', document.getElementById('boothStepper').classList.contains('hidden'));
                 return false;
             }
 
@@ -734,10 +699,12 @@
 
                 box.textContent = 'Koneksi jaringan dan layanan AI tersedia.';
                 box.className = 'p-3 rounded-xl border text-sm bg-emerald-50 text-emerald-800 border-emerald-200';
+                document.getElementById('networkStatusSection').classList.add('hidden');
                 return true;
             } catch (_) {
                 box.textContent = 'Layanan AI belum dapat dijangkau. Periksa koneksi atau server AI; aplikasi akan memeriksa ulang otomatis.';
                 box.className = 'p-3 rounded-xl border text-sm bg-amber-50 text-amber-800 border-amber-200';
+                document.getElementById('networkStatusSection').classList.toggle('hidden', document.getElementById('boothStepper').classList.contains('hidden'));
                 return false;
             } finally {
                 clearTimeout(timer);
@@ -785,9 +752,9 @@
 
         document.getElementById('btnReplaceFromLightbox').addEventListener('click', () => {
             if (lightboxSlotIndex === null) return;
-            targetUploadSlotIndex = lightboxSlotIndex;
+            const slotIndex = lightboxSlotIndex;
             closePhotoLightbox();
-            document.getElementById('singleSlotFileInput').click();
+            retakePhotoSlot(slotIndex);
         });
 
         document.getElementById('photoLightboxModal').addEventListener('click', (e) => {
@@ -830,15 +797,15 @@
                 card.type = 'button';
                 card.onclick = () => selectLayout(opt.key);
                 card.className = `text-left rounded-2xl p-4 bg-white transition border-2 flex flex-col justify-between gap-4 cursor-pointer ${
-                    isSelected ? 'border-[#0a1e5e] ring-2 ring-[#0a1e5e]/15' : 'border-slate-200 hover:border-slate-300'
+                    isSelected ? 'border-[#071f57] ring-2 ring-[#071f57]/15' : 'border-slate-200 hover:border-slate-300'
                 }`;
 
                 card.innerHTML = `
                     <div class="space-y-3">
                         <div class="flex items-center justify-between">
-                            <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0a1e5e] text-white">${opt.slots} Foto</span>
+                            <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-[#071f57] text-white">${opt.slots} Foto</span>
                             <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                                isSelected ? 'bg-[#0a1e5e] text-white' : 'border border-slate-300 text-transparent'
+                                isSelected ? 'bg-[#071f57] text-white' : 'border border-slate-300 text-transparent'
                             }">&#10003;</span>
                         </div>
                         <div class="h-28 rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 flex items-center justify-center">
@@ -892,7 +859,6 @@
             document.getElementById('selectedLayoutTitle').textContent = found.label;
             document.getElementById('selectedLayoutDesc').textContent = found.desc;
             document.getElementById('selectedLayoutSlotsBadge').textContent = `${found.slots}x`;
-            document.getElementById('presetNameLabel').textContent = found.label;
             document.getElementById('frameLayoutFilterInfo').textContent = `Menampilkan frame untuk layout ${found.label}`;
 
             syncSelectedFrameToLayout();
@@ -918,14 +884,19 @@
                 return;
             }
 
+            document.getElementById('boothStepper').classList.toggle('hidden', step === 1);
+            document.getElementById('main-navbar').classList.toggle('hidden', step !== 1);
+            const aiConnectionIsAvailable = document.getElementById('networkStatusBanner').classList.contains('bg-emerald-50');
+            document.getElementById('networkStatusSection').classList.toggle('hidden', step === 1 || aiConnectionIsAvailable);
+
             [1, 2, 3, 4, 5].forEach((n) => {
                 document.getElementById(`step${n}Section`).classList.toggle('hidden', step !== n);
 
                 const badge = document.getElementById(`stepBadge${n}`);
                 const circle = badge.querySelector('span:first-child');
                 if (n === step) {
-                    badge.className = 'flex items-center gap-1 font-bold text-[#0a1e5e] cursor-pointer shrink-0';
-                    circle.className = 'w-5 h-5 rounded-full bg-[#0a1e5e] text-white flex items-center justify-center text-[10px]';
+                    badge.className = 'flex items-center gap-1 font-bold text-[#071f57] cursor-pointer shrink-0';
+                    circle.className = 'w-5 h-5 rounded-full bg-[#071f57] text-white flex items-center justify-center text-[10px]';
                 } else {
                     badge.className = 'flex items-center gap-1 font-medium text-slate-400 cursor-pointer shrink-0';
                     circle.className = 'w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px]';
@@ -966,7 +937,7 @@
             allBtn.dataset.cat = 'SEMUA';
             allBtn.textContent = 'SEMUA';
             allBtn.className = selectedCategory === 'SEMUA'
-                ? 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0a1e5e] text-white cursor-pointer'
+                ? 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071f57] text-white cursor-pointer'
                 : 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
             allBtn.addEventListener('click', () => {
                 selectedCategory = 'SEMUA';
@@ -984,7 +955,7 @@
                 btn.dataset.cat = cid;
                 btn.textContent = cname;
                 btn.className = active
-                    ? 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#0a1e5e] text-white cursor-pointer'
+                    ? 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071f57] text-white cursor-pointer'
                     : 'cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
                 btn.addEventListener('click', () => {
                     selectedCategory = cid;
@@ -1017,7 +988,7 @@
                 card.type = 'button';
                 card.onclick = () => selectFrame(fid);
                 card.className = `text-left rounded-xl p-2 bg-white transition border-2 flex flex-col justify-between gap-1.5 cursor-pointer ${
-                    isSelected ? 'border-[#0a1e5e] ring-2 ring-[#0a1e5e]/15' : 'border-slate-200 hover:border-slate-300'
+                    isSelected ? 'border-[#071f57] ring-2 ring-[#071f57]/15' : 'border-slate-200 hover:border-slate-300'
                 }`;
 
                 card.innerHTML = `
@@ -1123,7 +1094,7 @@
                         </button>
                         <span class="pointer-events-none absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">Foto ${i + 1}</span>
                         <button type="button" data-replace class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-white/95 hover:bg-white text-slate-800 border border-slate-200 text-[10px] font-bold cursor-pointer">
-                            Ganti
+                            Ulangi
                         </button>
                     `;
                     wrapper.querySelector('[data-full]').addEventListener('click', () => {
@@ -1131,8 +1102,7 @@
                     });
                     wrapper.querySelector('[data-replace]').addEventListener('click', (e) => {
                         e.stopPropagation();
-                        targetUploadSlotIndex = i;
-                        document.getElementById('singleSlotFileInput').click();
+                        retakePhotoSlot(i);
                     });
                 } else {
                     const emptyBtn = document.createElement('button');
@@ -1153,6 +1123,52 @@
             document.getElementById('slotCounterText').textContent = `${filled}/${total} Terisi`;
             renderStep4PreviewList();
             syncAiPanelVisibility();
+        }
+
+        async function retakePhotoSlot(slotIndex) {
+            if (isRetakingSingleSlot) return;
+
+            const video = document.getElementById('webcamVideo');
+            if (!webcamStream || video.classList.contains('hidden')) {
+                targetUploadSlotIndex = slotIndex;
+                document.getElementById('singleSlotFileInput').click();
+                return;
+            }
+
+            isRetakingSingleSlot = true;
+            const statusText = document.getElementById('cameraStatusText');
+            const startCaptureButton = document.getElementById('btnStartAutoCapture');
+            startCaptureButton.disabled = true;
+
+            try {
+                statusText.textContent = `Menyiapkan ulang foto ${slotIndex + 1}...`;
+                await runCountdown(countdownSeconds);
+
+                const snapCanvas = document.createElement('canvas');
+                snapCanvas.width = video.videoWidth || 1280;
+                snapCanvas.height = video.videoHeight || 720;
+                snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+
+                const rawBlob = await new Promise((resolve) => snapCanvas.toBlob(resolve, 'image/jpeg', 0.92));
+                if (!rawBlob) {
+                    throw new Error('Foto ulang gagal diambil. Coba lagi.');
+                }
+
+                rawCapturedBlobs[slotIndex] = rawBlob;
+                segmentedTransparentBlobs = [];
+                workingPhotoBlobs = [];
+                activePhotoToken = null;
+                renderSlots();
+                statusText.textContent = allSlotsCompleted()
+                    ? 'Semua foto selesai — lanjut ke pilih Frame & Background'
+                    : `Foto ${slotIndex + 1} berhasil diulang (${countFilledSlots()}/${getActiveSlotCount()} terisi)`;
+            } catch (error) {
+                statusText.textContent = error.message || 'Foto ulang gagal diambil.';
+                alert(statusText.textContent);
+            } finally {
+                isRetakingSingleSlot = false;
+                startCaptureButton.disabled = false;
+            }
         }
 
         function renderStep4PreviewList() {
@@ -1892,6 +1908,27 @@
             el.appendChild(img);
         }
 
+        function resetFinalResultPanel() {
+            document.getElementById('qrPanelEmpty').classList.remove('hidden');
+            document.getElementById('qrPanelResult').classList.add('hidden');
+            document.getElementById('qrDirectBox').innerHTML = '';
+            document.getElementById('qrDirectUrl').textContent = '';
+            document.getElementById('shareToGalleryCheckbox').checked = false;
+        }
+
+        document.getElementById('btnFinishPhotoSession').addEventListener('click', () => {
+            resetSessionPhotos();
+            resetFinalResultPanel();
+            showStep(1);
+        });
+
+        document.getElementById('btnRetakePhotos').addEventListener('click', () => {
+            resetSessionPhotos();
+            resetFinalResultPanel();
+            document.getElementById('cameraStatusText').textContent = 'Silakan ambil foto ulang.';
+            showStep(3);
+        });
+
         document.getElementById('btnSubmitFinal').addEventListener('click', async () => {
             if (!allSlotsCompleted()) {
                 alert('Selesaikan seluruh slot foto terlebih dahulu.');
@@ -1937,13 +1974,11 @@
                 renderQr('qrDirectBox', json.download_url);
                 document.getElementById('qrDirectUrl').textContent = json.download_url || '-';
 
-                renderQr('qrDriveBox', json.gdrive_url);
-                document.getElementById('qrDriveUrl').textContent = json.gdrive_url || json.gdrive_message || 'Google Drive belum tersedia';
             } catch (err) {
                 alert(err.message);
             } finally {
                 btn.disabled = false;
-                btn.textContent = 'Simpan Hasil & Buat 2 QR';
+                btn.textContent = 'Simpan Hasil & Buat QR Unduhan';
             }
         });
 
@@ -1953,7 +1988,7 @@
                 document.querySelectorAll('.delay-btn').forEach((b) => {
                     const active = Number(b.dataset.delay) === countdownSeconds;
                     b.className = active
-                        ? 'delay-btn py-2 rounded-lg text-xs font-bold border border-[#0a1e5e] bg-[#0a1e5e] text-white cursor-pointer'
+                        ? 'delay-btn py-2 rounded-lg text-xs font-bold border border-[#071f57] bg-[#071f57] text-white cursor-pointer'
                         : 'delay-btn py-2 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 cursor-pointer';
                 });
             });
@@ -1994,10 +2029,6 @@
                 { id: null, name: 'Nonaktif / Asli', badge: 'Raw', isRaw: true },
                 ...fetchedBgs,
             ];
-
-            if (selectedBgId === null && fetchedBgs.length > 0) {
-                selectedBgId = getBackgroundId(fetchedBgs[0]);
-            }
 
             renderCategoryTabs();
             syncSelectedFrameToLayout();

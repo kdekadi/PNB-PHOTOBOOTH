@@ -7,3 +7,15 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@layer components {
+    .public-page-background {
+        background-color: #fff;
+        background-image:
+            radial-gradient(ellipse 34% 32% at 0% 14%, rgba(90, 157, 238, .28), transparent 74%),
+            radial-gradient(ellipse 30% 30% at 100% 9%, rgba(255, 214, 78, .30), transparent 74%),
+            radial-gradient(ellipse 28% 24% at 100% 100%, rgba(87, 157, 237, .26), transparent 74%),
+            radial-gradient(ellipse 25% 22% at 0% 100%, rgba(255, 220, 99, .22), transparent 74%);
+        background-repeat: no-repeat;
+    }
+}

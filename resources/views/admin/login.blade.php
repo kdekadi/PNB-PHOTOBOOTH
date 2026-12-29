@@ -89,8 +89,8 @@
                     </div>
                 </div>
 
-                <!-- Remember & Forgot -->
-                <div class="flex items-center justify-between text-xs pt-0.5">
+                <!-- Remember device -->
+                <div class="flex items-center text-xs pt-0.5">
                     <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
                         <input
                             type="checkbox"
@@ -101,13 +101,6 @@
                         <span>Ingat perangkat ini</span>
                     </label>
 
-                    <button
-                        type="button"
-                        id="btn-forgot"
-                        class="font-medium text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
-                    >
-                        Lupa kata sandi?
-                    </button>
                 </div>
 
                 <!-- Submit Button -->
@@ -217,10 +210,6 @@
         togglePasswordBtn.addEventListener('click', () => {
             const isHidden = passwordInput.type === 'password';
             passwordInput.type = isHidden ? 'text' : 'password';
-        });
-
-        document.getElementById('btn-forgot').addEventListener('click', () => {
-            showAlert('Hubungi administrator Lab 4 Gedung TI untuk mereset kata sandi akun admin.', true);
         });
 
         (async () => {
