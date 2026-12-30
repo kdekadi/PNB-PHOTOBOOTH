@@ -20,7 +20,7 @@
         <div class="absolute -right-10 -top-16 h-44 w-44 rounded-full border border-white/10 bg-white/[0.03] blur-2xl" aria-hidden="true"></div>
         <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-lg font-semibold tracking-tight text-white">Semua aset booth, satu tempat.</h2>
+                <h2 id="dashboard-welcome-title" class="text-lg font-semibold tracking-tight text-white">Selamat datang, Admin!</h2>
                 <p class="mt-1 text-sm text-blue-100/80">Pantau koleksi dan kelola konten photobooth dengan mudah.</p>
             </div>
             <a href="{{ route('admin.frames') }}" class="inline-flex w-fit items-center gap-2 rounded-lg bg-white px-3.5 py-2.5 text-xs font-semibold text-blue-950 shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-blue-900">
@@ -296,6 +296,9 @@
         yearSelect.value = String(summaryState.selected_visit_year);
         document.getElementById('monthly-visits-year-label').textContent = summaryState.selected_visit_year;
         renderMonthlyVisits(summaryState.monthly_visits);
+        if (data.user?.name) {
+            document.getElementById('dashboard-welcome-title').textContent = `Selamat datang, ${data.user.name}!`;
+        }
         if (data.user && typeof window.AdminStudio.applyAdminProfile === 'function') {
             window.AdminStudio.applyAdminProfile({ data: data.user });
         }

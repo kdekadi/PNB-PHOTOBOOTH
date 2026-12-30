@@ -188,8 +188,8 @@
         <section id="step3Section" class="hidden w-full max-w-7xl space-y-6 self-center px-4 py-6 sm:px-6">
             <div class="grid lg:grid-cols-12 gap-6 items-start">
                 {{-- Kiri: Kamera & Kontrol Jepret --}}
-                <div class="lg:col-span-7 space-y-4">
-                    <div class="relative bg-black rounded-2xl overflow-hidden aspect-[4/3] border border-slate-800 flex items-center justify-center">
+                <div class="lg:col-span-6 space-y-4">
+                    <div class="relative bg-black rounded-2xl overflow-hidden aspect-[4/3] lg:aspect-[16/10] border border-slate-800 flex items-center justify-center">
                         <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
                         <canvas id="cameraPreviewCanvas" class="w-full h-full object-contain"></canvas>
 
@@ -238,7 +238,7 @@
                 </div>
 
                 {{-- Kanan: Preview Foto di Sebelah Kamera (Klik untuk Lihat Full) --}}
-                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Preview Foto</h2>
@@ -320,6 +320,7 @@
                             <span class="text-xs text-slate-400">Studio / Galeri</span>
                         </div>
 
+                        <div id="backgroundCategoryTabs" class="flex flex-wrap gap-1.5"></div>
                         <div id="virtualBgGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
 
                         <div class="space-y-1.5">
@@ -334,6 +335,10 @@
                             </div>
                             <div id="selectedGalleryBgName" class="text-[11px] text-slate-500 truncate">
                                 Belum ada file galeri dipilih
+                            </div>
+                            <div id="galleryBgPreview" class="hidden overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
+                                <img id="galleryBgPreviewImage" alt="Pratinjau background galeri" class="mx-auto max-h-40 w-full rounded-lg object-contain">
+                                <p class="pt-2 text-center text-[11px] text-slate-500">Pratinjau background pilihan. Jalankan AI untuk menerapkannya pada foto.</p>
                             </div>
                         </div>
                     </div>
@@ -552,9 +557,11 @@
 
         let selectedLayout = LAYOUT_OPTIONS[2]; // strip_3
         let selectedCategory = 'SEMUA';
+        let selectedBackgroundCategory = 'SEMUA';
         let selectedFrame = null;
         let selectedBgId = null;
         let uploadedGalleryBgFile = null;
+        let galleryBgPreviewUrl = null;
         let countdownSeconds = 3;
         let targetUploadSlotIndex = 0;
         let isRetakingSingleSlot = false;
@@ -931,6 +938,11 @@
         function renderCategoryTabs() {
             const tabs = document.getElementById('frameCategoryTabs');
             tabs.innerHTML = '';
+            const frameCategories = categoriesList.filter((category) => String(category.type || '').toLowerCase() === 'frame');
+
+            if (selectedCategory !== 'SEMUA' && !frameCategories.some((category) => String(getCategoryId(category)) === selectedCategory)) {
+                selectedCategory = 'SEMUA';
+            }
 
             const allBtn = document.createElement('button');
             allBtn.type = 'button';
@@ -946,7 +958,7 @@
             });
             tabs.appendChild(allBtn);
 
-            categoriesList.forEach((cat) => {
+            frameCategories.forEach((cat) => {
                 const cid = String(getCategoryId(cat));
                 const cname = String(cat.name ?? cat.category_name ?? `KATEGORI ${cid}`).toUpperCase();
                 const active = selectedCategory === cid;
@@ -963,6 +975,45 @@
                     renderFrames();
                 });
                 tabs.appendChild(btn);
+            });
+        }
+
+        function renderBackgroundCategoryTabs() {
+            const tabs = document.getElementById('backgroundCategoryTabs');
+            const backgroundCategories = categoriesList.filter((category) => String(category.type || '').toLowerCase() === 'background');
+            tabs.innerHTML = '';
+
+            if (selectedBackgroundCategory !== 'SEMUA' && !backgroundCategories.some((category) => String(getCategoryId(category)) === selectedBackgroundCategory)) {
+                selectedBackgroundCategory = 'SEMUA';
+            }
+
+            const allButton = document.createElement('button');
+            allButton.type = 'button';
+            allButton.textContent = 'SEMUA';
+            allButton.className = selectedBackgroundCategory === 'SEMUA'
+                ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071f57] text-white cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
+            allButton.addEventListener('click', () => {
+                selectedBackgroundCategory = 'SEMUA';
+                renderBackgroundCategoryTabs();
+                renderVirtualBg();
+            });
+            tabs.appendChild(allButton);
+
+            backgroundCategories.forEach((category) => {
+                const categoryId = String(getCategoryId(category));
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = String(category.name ?? `KATEGORI ${categoryId}`).toUpperCase();
+                button.className = selectedBackgroundCategory === categoryId
+                    ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#071f57] text-white cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
+                button.addEventListener('click', () => {
+                    selectedBackgroundCategory = categoryId;
+                    renderBackgroundCategoryTabs();
+                    renderVirtualBg();
+                });
+                tabs.appendChild(button);
             });
         }
 
@@ -1028,8 +1079,13 @@
         function renderVirtualBg() {
             const container = document.getElementById('virtualBgGrid');
             container.innerHTML = '';
+            const visibleBackgrounds = backgroundsList.filter((background) => (
+                background.isRaw
+                || selectedBackgroundCategory === 'SEMUA'
+                || String(background.id_categories ?? background.category_id ?? '') === selectedBackgroundCategory
+            ));
 
-            backgroundsList.forEach((bg, idx) => {
+            visibleBackgrounds.forEach((bg, idx) => {
                 const bid = getBackgroundId(bg);
                 const active = !uploadedGalleryBgFile && selectedBgId === bid;
                 const imgUrl = resolveAssetUrl(bg, true);
@@ -1044,6 +1100,7 @@
                     document.getElementById('galleryBgFileInput').value = '';
                     document.getElementById('btnClearGalleryBg').classList.add('hidden');
                     document.getElementById('selectedGalleryBgName').textContent = 'Belum ada file galeri dipilih';
+                    clearGalleryBgPreview();
                     selectedBgId = bid;
                     preloadFullAsset(bg);
                     renderVirtualBg();
@@ -1067,6 +1124,23 @@
                 `;
                 container.appendChild(btn);
             });
+        }
+
+        function showGalleryBgPreview(file) {
+            clearGalleryBgPreview();
+            galleryBgPreviewUrl = URL.createObjectURL(file);
+            document.getElementById('galleryBgPreviewImage').src = galleryBgPreviewUrl;
+            document.getElementById('galleryBgPreview').classList.remove('hidden');
+        }
+
+        function clearGalleryBgPreview() {
+            if (galleryBgPreviewUrl) {
+                URL.revokeObjectURL(galleryBgPreviewUrl);
+                galleryBgPreviewUrl = null;
+            }
+
+            document.getElementById('galleryBgPreviewImage').removeAttribute('src');
+            document.getElementById('galleryBgPreview').classList.add('hidden');
         }
 
         function getActiveDisplayBlobs() {
@@ -1720,14 +1794,13 @@
             selectedBgId = null;
             document.getElementById('selectedGalleryBgName').textContent = `Galeri: ${file.name}`;
             document.getElementById('btnClearGalleryBg').classList.remove('hidden');
+            showGalleryBgPreview(file);
             renderVirtualBg();
 
             if (allSlotsCompleted()) {
                 if (segmentedTransparentBlobs.length === rawCapturedBlobs.length) {
                     await recomposeExistingSegmentedPhotos();
                     setAiBanner(`Background galeri "${file.name}" diterapkan.`);
-                } else {
-                    await applyAiBackgroundToAllPhotos();
                 }
             }
         });
@@ -1737,6 +1810,7 @@
             document.getElementById('galleryBgFileInput').value = '';
             document.getElementById('selectedGalleryBgName').textContent = 'Belum ada file galeri dipilih';
             document.getElementById('btnClearGalleryBg').classList.add('hidden');
+            clearGalleryBgPreview();
             renderVirtualBg();
         });
 
@@ -2031,6 +2105,7 @@
             ];
 
             renderCategoryTabs();
+            renderBackgroundCategoryTabs();
             syncSelectedFrameToLayout();
             renderFrames();
             renderVirtualBg();

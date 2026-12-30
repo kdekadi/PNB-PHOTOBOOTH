@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Hasil Foto')
-@section('page-title', 'Hasil Foto')
+@section('title', 'Galeri Foto')
+@section('page-title', 'Galeri Foto')
 @section('page-subtitle', 'Foto pengunjung yang dibagikan ke galeri publik.')
 
 @section('content')
